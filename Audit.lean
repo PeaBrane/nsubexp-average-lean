@@ -1,3 +1,14 @@
+import Front.TableAddress
+import Front.DropView
+import Front.LittleTime
+import Front.Offset
+import Front.TableTransfer
+import Front.Tape
+import Front.CompilerTime
+import Front.WireReader
+import Front.CellNumber
+import Front.TapeFill
+import Front.CertificateCode
 import Front.Passes
 import Front.BatchRead
 import Front.RowTime
@@ -233,3 +244,60 @@ import Front.Integral
 
 #check Front.Fast.passes
 #print axioms Front.Fast.passes
+
+#print axioms Front.skipBlock_val
+#print axioms Front.littleBits_lt
+#print axioms Front.littleBits_inj
+#print axioms Front.bitNumber_injective
+#print axioms Front.wireSerial_injective
+#print axioms Front.rowSerial_injective
+#print axioms Front.fill_tape
+#print axioms Front.prefix_getD
+#print axioms Front.Source.width_count
+#print axioms Front.Source.wire_count
+#print axioms Front.prefix_time
+#print axioms Front.cellCount_eq
+#print axioms Front.cellNumber_injective
+#print axioms Front.slot_injective
+#print axioms Front.slot_val
+#print axioms Front.Source.headLen_time
+#print axioms Front.Source.headLen_narrow
+#print axioms Front.Source.compiled_of_decoded
+#print axioms Front.Source.compiled_reject
+#print axioms Front.Source.compiled_size
+
+#print axioms Front.unpack_exists
+#print axioms Front.padCode_eq
+#print axioms Front.Source.build_time
+#print axioms Front.Source.compiled_time
+
+#print Front.Source.tapeCheck
+#check Front.Source.compiled_time
+#check Front.Source.tape_iff
+#check Front.Source.transfer_of_tape
+#print axioms Front.Source.tape_budget
+#print axioms Front.Source.tape_sound
+#print axioms Front.Source.tape_complete
+#print axioms Front.Source.tape_iff
+#print axioms Front.Source.transfer_of_tape
+
+#print Front.tableWidth
+#print Front.tableVolume
+#print Front.DecidesTables
+#check Front.transfer_of_tables
+#print axioms Front.narrow_prod
+#print axioms Front.Fast.then_fast
+#print axioms Front.Source.width_time
+#print axioms Front.Source.feed_time
+#print axioms Front.transfer_of_tables
+
+#print axioms Front.slot_address
+#print axioms Front.wordLen_time
+#print axioms Front.address_time
+
+#print axioms Front.eraseWord_eq
+#print axioms Front.littleBits_eq_ofBits
+#print axioms Front.littleBits_time
+
+#print axioms Front.requestPos_time
+#print axioms Front.request_correct

@@ -1,8 +1,8 @@
 # NSUBEXP versus nonuniform NC¹ in Lean
 
-**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded implementation of the certificate verifier.
+**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded evaluation of the modular sum in the certificate verifier.
 
-The [proof entry point](Front/Reader.lean) and the [recorded theorem statements](audit/transforms.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+The [proof entry point](Front/TableTransfer.lean) and the [recorded theorem statements](audit/tape.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
 
 ## Reproduce the check
 
@@ -12,16 +12,22 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [transform checkpoint](audit/transforms.txt) contains 139 matching reports. The [earlier tree checkpoint](audit/tree.txt) contains 113 reports for the initial reduction.
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [binary tape checkpoint](audit/tape.txt) contains 181 matching reports. Earlier transcripts cover the [transforms](audit/transforms.txt) and the [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
-[Front/Reader.lean](Front/Reader.lean) proves `Source.transfer_of_fast`. For one fixed source S, it suffices for every polynomial s to exhibit a deterministic uniform verifier f with two properties.
+[TableTransfer.lean](Front/TableTransfer.lean) proves `transfer_of_tables`. It suffices to exhibit a single function f satisfying two explicit conditions.
 
-1. On a binary pair (x,w), a fixed multitape machine computes f in time bounded up to constants by (|w| + certBits(|x|) + 1) times a fixed polynomial in |x| + size(|w|) + 2.
-2. For all sufficiently long x, some string w of the prescribed length is accepted exactly when [S.hasData s x](Front/Exact.lean) holds.
+1. **Correctness.** For any padded width p satisfying [Fits](Front/Shape.lean), one-output Boolean circuit C with p inputs, offset and tape w, f accepts exactly when the modular sum over all rows, surplus bits and words vanishes. There is no promise on the contents of w.
+2. **Time.** One fixed deterministic multitape machine computes f on all encoded inputs, including malformed circuit descriptions. Writing K = 2^⌊log₂(p)/64⌋, the bound is (|w| + 2^(p−K²) + 1) times a fixed polynomial in the encoded metadata length plus the bit length of |w| plus two. The [metadata](Front/TableInput.lean) contain p and the offset in unary and the raw circuit code.
 
-The second property is existential over w on the acceptance side. It allows extra evidence for intermediate calculations. The program may depend on S and s. Only the first input is given to the final nondeterministic machine. [Certificate.lean](Front/Certificate.lean) charges reading that input and constructing the guess length. The bound on the timed verifier is needed only on guesses of that length.
+Constructing the recursive factors, choosing the orientations, scheduling the transforms and accounting for the complete computation remain open. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
+
+## Binary certificate
+
+[CertificateCode.lean](Front/CertificateCode.lean) reads CSLib Frontier’s fixed-length circuit certificate at the start of the guess. The decoder respects the gate budget. A malformed circuit produces a constant-true checker and fails the zero-output test. [CompilerTime.lean](Front/CompilerTime.lean) verifies the uniform timed construction of the actual padded checker, including the shift of gate indices.
+
+[CellNumber.lean](Front/CellNumber.lean) orders the remaining bits by wire, summand, block and visible assignment. The assignment skips the omitted block and uses the least significant bit first. [WireReader.lean](Front/WireReader.lean) proves that arbitrary tables can be written and recovered without changing the prefix. [TapeBudget.lean](Front/TapeBudget.lean) bounds their combined length. [Tape.lean](Front/Tape.lean) proves soundness on every bit string and completeness at all sufficiently large input lengths with the exact prescribed guess length.
 
 ## Verified reductions
 
@@ -49,7 +55,7 @@ At a one-word leaf, each of 2ᵃ summands ignores at least a coordinates. For a 
 
 ## Native machine operations
 
-[Fast.lean](Front/Fast.lean), [Scan.lean](Front/Scan.lean), [Gather.lean](Front/Gather.lean), [Zip.lean](Front/Zip.lean) and [MapPoly.lean](Front/MapPoly.lean) prove closure for fixed compositions of timed scans, batched indexed reads, pairing, interval generation and polynomial processing of short records. [ReadBits.lean](Front/ReadBits.lean) connects these to the actual witness tape and the polynomial-time decoder description. [RowTime.lean](Front/RowTime.lean) computes the row length from x and bounds it in the verifier budget, including small input lengths. [BatchRead.lean](Front/BatchRead.lean) uses the actual row length to read one witness bit per position. This requires a polynomial-time address function on a short shared context and the position. Missing bits default to false. The concrete address function for the certificate still needs to be supplied.
+[Fast.lean](Front/Fast.lean), [Scan.lean](Front/Scan.lean), [Gather.lean](Front/Gather.lean), [Zip.lean](Front/Zip.lean) and [MapPoly.lean](Front/MapPoly.lean) prove closure for fixed compositions of timed scans, batched indexed reads, pairing, interval generation and polynomial processing of short records. [ReadBits.lean](Front/ReadBits.lean) connects these to the actual witness tape and the polynomial-time decoder description. [RowTime.lean](Front/RowTime.lean) computes the row length from x and bounds it in the verifier budget, including small input lengths. [BatchRead.lean](Front/BatchRead.lean) uses the actual row length to read one witness bit per position. This requires a polynomial-time address function on a short shared context and the position. Missing bits default to false. [TableAddress.lean](Front/TableAddress.lean) computes the actual address of an individual factor bit from its indices and the assignment. The evaluator must still generate the requests for its particular recursive computation.
 
 Map and zip still require verified local functions and bounds on record widths. [Passes.lean](Front/Passes.lean) proves that a polynomial number of such passes preserves the time bound. The proof uses CSLib Frontier’s multitape fold compiler and charges the intermediate state and unprocessed suffix at each step. It requires bounds on all states reached by the computation and on the sizes of the inputs to each pass. A verifier still needs a concrete schedule and proofs of those bounds, including for malformed guesses.
 
