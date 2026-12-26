@@ -1,4 +1,4 @@
-import Front.RecordSize
+import Front.CoreReads
 
 /-! A rectangular layout of factor records. Pad every product to K records
 and ignore the unused replies. The order is a parameter throughout. -/
@@ -7,39 +7,40 @@ open Cslib.Circuits SumsOfProducts
 
 variable {p : ℕ}
 
-abbrev SlotAddress (tree : ChunkSchedule p) (C : Circuit Boolean.signature p 1) :=
-  RowIndex C × Extra p × tree.network.Key × Fin (blockCount p)
+abbrev SlotAddress (tree : CoreSchedule p) (C : Circuit Boolean.signature p 1) :=
+  RowIndex C × Fixing p × tree.network.Key × Fin (blockCount p)
 
-structure Layout (tree : ChunkSchedule p) (C : Circuit Boolean.signature p 1) where
+structure Layout (tree : CoreSchedule p) (C : Circuit Boolean.signature p 1) where
   count : ℕ
   order : Fin count ≃ SlotAddress tree C
 
-theorem layout_exists (tree : ChunkSchedule p) (C : Circuit Boolean.signature p 1) :
+theorem layout_exists (tree : CoreSchedule p) (C : Circuit Boolean.signature p 1) :
     Nonempty (Layout tree C) := by
   letI := tree.network.finite
   exact ⟨⟨_, (Fintype.equivFin (SlotAddress tree C)).symm⟩⟩
 
 namespace Layout
 
-variable {tree : ChunkSchedule p} {C : Circuit Boolean.signature p 1} (e : Layout tree C)
+variable {tree : CoreSchedule p} {C : Circuit Boolean.signature p 1} (e : Layout tree C)
     (h : Fits p) (off : ℕ) (w : List Bool)
 
 def pad : FactorSlot := ((0,0), ((0,0,0),(0,0,0)), [], [])
 
 def entry (a : SlotAddress tree C) : FactorSlot :=
-  (chunkReads tree h C a.1 a.2.1 a.2.2.1).slots.getD a.2.2.2.val pad
+  (coreReads tree h C a.1 a.2.1 a.2.2.1).slots.getD a.2.2.2.val pad
 
 def stream : List FactorSlot := List.ofFn fun i => entry h (e.order i)
 
 theorem count_eq :
-    e.count = (p + C.size + 1) * (Fintype.card (Extra p) * tree.inputs * blockCount p) := by
+    e.count = (p + C.size + 1) * (Fintype.card (Fixing p) * tree.inputs * blockCount p) := by
   letI := tree.network.finite
   have rows : Fintype.card (RowIndex C) = p + C.size + 1 :=
     (Fintype.card_congr (Equiv.ofBijective _ (rowSerial_bijective C))).trans (Fintype.card_fin _)
   rw [← Fintype.card_fin e.count, Fintype.card_congr e.order]
   unfold SlotAddress
-  rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, rows, Fintype.card_fin,
-    ← tree.network_size, mul_assoc (Fintype.card (Extra p))]
+  rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod,
+    Fintype.card_prod, rows, Fintype.card_fin, ← tree.network_size,
+    mul_assoc (Fintype.card (Extra p) * Fintype.card (RestWords p))]
   rfl
 
 theorem stream_length :
@@ -58,7 +59,7 @@ theorem stream_length :
   have vol : 2 ^ shaved p ≤ tableVolume (tableInput C off w) + 1 :=
     Nat.le_succ_of_le (Nat.le_add_left _ _)
   rw [stream, List.length_ofFn, e.count_eq]
-  refine (Nat.mul_le_mul rows (Nat.mul_le_mul_right _ (schedule_inputs tree h))).trans ?_
+  refine (Nat.mul_le_mul rows (Nat.mul_le_mul_right _ (core_inputs tree h))).trans ?_
   calc
     _ = 2 ^ shaved p * (W * blockCount p ^ 4) := by ring
     _ ≤ (tableVolume (tableInput C off w) + 1) * (W * W ^ 4) :=
@@ -69,12 +70,12 @@ theorem entry_width (a : SlotAddress tree C) :
     (encSlot (entry h a)).length ≤ 32 * (tableWidth (tableInput C off w) + 2) := by
   unfold entry
   rw [List.getD_eq_getElem?_getD]
-  cases hget : (chunkReads tree h C a.1 a.2.1 a.2.2.1).slots[a.2.2.2.val]? with
+  cases hget : (coreReads tree h C a.1 a.2.1 a.2.2.1).slots[a.2.2.2.val]? with
   | none =>
     have pad_le : (encSlot pad).length ≤ 64 := by decide
     exact pad_le.trans (by omega)
   | some s =>
-    exact chunkReads_width h C off w tree a.1 a.2.1 a.2.2.1 s
+    exact coreReads_width tree h C a.1 a.2.1 off w a.2.2.1 s
       (List.mem_of_getElem? hget)
 
 theorem stream_width (s : FactorSlot) (mem : s ∈ e.stream h) :

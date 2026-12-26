@@ -2,7 +2,7 @@
 
 **Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded evaluation of the modular sum in the certificate verifier.
 
-[StreamTransfer.lean](Front/StreamTransfer.lean) splits this task between two machines. The [recorded statements](audit/stream.txt) show their required properties. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+[StreamTransfer.lean](Front/StreamTransfer.lean) splits this task between two machines. The [recorded statements](audit/core.txt) show their required properties. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [stream checkpoint](audit/stream.txt) contains 339 matching reports. Earlier transcripts cover the [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [short-word checkpoint](audit/core.txt) contains 357 matching reports. Earlier transcripts cover the [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -76,6 +76,16 @@ These counts concern the finite index sets. They leave open the uniform construc
 [Butterfly.lean](Front/Butterfly.lean) defines one update at coordinate i. For a set U containing i it adds c times the old value at U ∖ {i} to the value at U. The inverse applies the updates in reverse order with coefficient −c. [RankPass.lean](Front/RankPass.lean) uses the updates with coefficients 1 and −1 to recover the ranked convolution and subtract the correction term at an internal node.
 
 At a one-word leaf, each of 2ᵃ summands ignores at least a coordinates. For a list visiting each coordinate exactly once, [LeafSupport.lean](Front/LeafSupport.lean) proves that the difference transform vanishes on every set containing an ignored coordinate. It also checks a counterexample for a repeated coordinate. [Leaf.lean](Front/Leaf.lean) proves that one inverse transform recovers the complete sum from the remaining entries. The total number of these entries over all summands is at most 2ⁿ for an n-bit word.
+
+## Shortening the recursive inputs
+
+[SmallCore.lean](Front/SmallCore.lean) keeps the original witness layout. For each word it puts only the first 2¹⁶ K¹¹ · 6K² coordinates into the recursion, the length already guaranteed by `Fits`. It fixes the remaining coordinates alongside the surplus bits. Across all K words the recursion uses D = 6 · 2¹⁶ K¹⁴ bits.
+
+This matters for work done once per width. The lemma `core_power` proves that for each fixed d, (2ᴰ)ᵈ ≤ 2^(p−K²) for all sufficiently large p. Thus preprocessing polynomial in the size of the smaller table can fit the budget when shared across all fixings. This argument would not cover paying the same preprocessing cost for every fixing.
+
+[CoreReads.lean](Front/CoreReads.lean) proves that the same schedule can serve all those fixings, with the same overall bound on input positions. Changing just one short word changes only its containing word, so the omission property survives. Reindexing all assignments recovers the original sum. The stream below uses this shorter schedule.
+
+[CoreTime.lean](Front/CoreTime.lean) constructs the list of indices from 0 to 2ᴰ − 1 and proves the machine-time bound for any polynomial-time procedure on that list and the metadata. [SetupTime.lean](Front/SetupTime.lean) instantiates this bound for both the record generator and the reply processor. A concrete procedure generating the shared schedule in this time remains to be verified.
 
 ## From records to replies
 

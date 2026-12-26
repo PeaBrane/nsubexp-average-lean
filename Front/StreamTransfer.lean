@@ -31,7 +31,7 @@ theorem stream_pipeline (generate : FromTable (encList encSlot) xs)
 Both time bounds are uniform, even for malformed inputs. -/
 def AgreesOnLayouts (xs : TableInput → List FactorSlot) (f : ReplyInput → Bool) : Prop :=
   ∀ {p : ℕ} (h : Fits p) (C : Circuit Boolean.signature p 1) (off : ℕ) (w : List Bool),
-    ∃ (tree : ChunkSchedule p) (e : Layout tree C),
+    ∃ (tree : CoreSchedule p) (e : Layout tree C),
       xs (tableInput C off w) = e.stream h ∧
       ∀ ys : List SignedBit, ys.length = e.count →
         (f ((tableInput C off w).1, ys) = true ↔ e.total h ys = 0)

@@ -7,7 +7,7 @@ open Cslib Cslib.Circuits Cslib.Encoding Turing.MultiTapeTM
 to handle invalid inputs. Correctness on valid inputs is a separate condition. -/
 inductive IsStream : TableInput → List FactorSlot → Prop where
   | empty (v : TableInput) : IsStream v []
-  | ofLayout {p : ℕ} (h : Fits p) {tree : ChunkSchedule p} {C : Circuit Boolean.signature p 1}
+  | ofLayout {p : ℕ} (h : Fits p) {tree : CoreSchedule p} {C : Circuit Boolean.signature p 1}
       (e : Layout tree C) (off : ℕ) (w : List Bool) :
       IsStream (tableInput C off w) (e.stream h)
 

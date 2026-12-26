@@ -31,7 +31,7 @@ end ReadProduct
 
 namespace Layout
 
-variable {p : ℕ} {tree : ChunkSchedule p} {C : Circuit Boolean.signature p 1}
+variable {p : ℕ} {tree : CoreSchedule p} {C : Circuit Boolean.signature p 1}
     (e : Layout tree C) (h : Fits p)
 
 def fetch (ys : List SignedBit) (a : SlotAddress tree C) : SignedBit :=
@@ -41,23 +41,23 @@ theorem fetch_stream (v : FactorSlot → SignedBit) (a : SlotAddress tree C) :
     e.fetch ((e.stream h).map v) a = v (entry h a) := by
   simp [fetch, stream, List.map_ofFn]
 
-def fromReplies (ys : List SignedBit) (r : RowIndex C) (u : Extra p) :
-    Words p → ZMod (modulus C (blockCount p)) :=
+def fromReplies (ys : List SignedBit) (r : RowIndex C) (u : Fixing p) :
+    CoreWords p → ZMod (modulus C (blockCount p)) :=
   tree.network.restore fun k =>
-    (chunkReads tree h C r u k).finish (fun i : Fin (blockCount p) =>
+    (coreReads tree h C r u k).finish (fun i : Fin (blockCount p) =>
       (signedInt (e.fetch ys (r,u,k,i)) : ZMod (modulus C (blockCount p))))
 
 variable (off : ℕ) (w : List Bool)
 
-theorem fromReplies_eq (r : RowIndex C) (u : Extra p) :
+theorem fromReplies_eq (r : RowIndex C) (u : Fixing p) :
     e.fromReplies h ((e.stream h).map (evaluateSlot (tableInput C off w))) r u =
-      chunkValue h C (unpack C off w) r u := by
-  rw [← rebuildChunk_eq tree h C r off w u]
-  unfold fromReplies rebuildChunk
+      coreValue h C r u off w := by
+  rw [← rebuildCore_eq tree h C r u off w]
+  unfold fromReplies rebuildCore
   apply congrArg tree.network.restore
   funext k
   simp only [fetch_stream]
-  exact ReadProduct.finish_eq (chunkReads tree h C r u k) (chunkReads_length tree h C r u k)
+  exact ReadProduct.finish_eq (coreReads tree h C r u k) (coreReads_length tree h C r u k)
     (fun s => (signedInt (evaluateSlot (tableInput C off w) s) : ZMod (modulus C (blockCount p))))
 
 def total (ys : List SignedBit) : ZMod (modulus C (blockCount p)) :=
@@ -67,6 +67,7 @@ theorem total_eq :
     e.total h ((e.stream h).map (evaluateSlot (tableInput C off w))) =
       ∑ r, ∑ u, ∑ x, chunkValue h C (unpack C off w) r u x := by
   simp only [total, fromReplies_eq]
+  exact core_sum h C off w
 
 end Layout
 end Front
