@@ -1,15 +1,19 @@
 # Average-case formula hardness in Lean
 
-**Research checkpoint.** The average-case separation still depends on constructing [`Jet.TowerConstruction`](Jet/Tower.lean). The paper below accompanies the [published worst-case proof](https://github.com/PeaBrane/nsubexp-nc1-lean).
+**Research checkpoint.** [`Jet.Chain.tagged_hard`](Jet/TaggedHard.lean) proves average-case hardness for one [certificate language](Jet/Tagged.lean) and one infinite set of input lengths. For every fixed positive integer a, eventually on that set every binary formula with at most Nᵃ leaves has absolute uniform sign correlation at most N⁻ᵃ with the language. The same theorem gives the depth formulation.
 
-This extension works toward the qualitative common-length result in [AI Complexity Notes, Paper 4](https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1).
+**Open step.** We still need to prove that this language lies in NSUBEXP. The language definition quantifies over functions of bounded circuit depth. A full proof needs an encoded polynomial-time verifier, a proof that it recognizes the same language on every input, and a bound on the length of an accepting certificate. The average-case separation remains unproved here.
 
-* [`Jet.growing_minimum`](Jet/DiagonalClock.lean) gives a polynomial-time clock t on unary h that tends to infinity. On one infinite set of lengths, the verifier accepts at least one table and every accepted table requires depth greater than t(h)⁴ (⌊log₂ h⌋ + 1). The clock uses only [earlier successful searches](Jet/SlowClock.lean).
-* [`Jet.Chain.hard_table_chains`](Jet/ClosedHard.lean) uses [CSLib Frontier](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0)'s Kannan language and PSPACE reduction to quantified 3-CNF. For every sufficiently large b we get a truth table on 3(b+1) bits that requires depth greater than b. A single polynomial-time reduction maps each padded address to a quantified formula. A validity bit and a polynomial chain over any field of characteristic two give the table entry. One constant c bounds the number of stages and the affine-line degrees by 2^(cb) at every address.
-* [`Jet.Chain.hard_table_checks`](Jet/EntryCheck.lean) gives a check for each bit. An honest tuple passes every challenge. For s = 2^(cb) and a field of at least 8s² elements, a fixed tuple of claims and degree-at-most-s lines reporting the wrong bit passes at most ⅛ of uniform challenge sequences. The proof uses [suffix soundness](Jet/ChainTest.lean). It allows arbitrary functions for the claims and lines.
-* [`Jet.formulas_of_towers`](Jet/LeafBound.lean) is conditional. Given the construction, it yields one language in NSUBEXP and one infinite set of lengths. For each fixed positive integer a, eventually on that set every binary formula with at most Nᵃ leaves has absolute uniform sign correlation at most N⁻ᵃ with the language.
+The target is the qualitative common-length result in [AI Complexity Notes, Paper 4](https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1). The paper below accompanies the [published worst-case proof](https://github.com/PeaBrane/nsubexp-nc1-lean).
 
-The table has worst-case hardness. We still need amplification and depth reconstruction, a proof that witness-generated samples catch false claims, and a uniform polynomial-time certificate checker with short proofs and the required depth bounds. [`Jet.AddressFamily.tower`](Jet/Address.lean) allows separate chains per address once those properties hold. [`Jet.Tower.select`](Jet/Tower.lean) then selects a hard length.
+## Proof guide
+
+1. [Growing witness hardness](Jet/DiagonalClock.lean) supplies a polynomial-time clock tending to infinity and a tester whose accepted tables require increasing depth on common lengths.
+2. [Hard tables](Jet/ClosedHard.lean) use CSLib Frontier’s Kannan language at padded addresses and its PSPACE reduction to quantified 3-CNF. A validity bit and a polynomial chain determine each entry.
+3. [Amplification](Jet/Diagonal.lean) turns the table into a hard function on polynomially many active bits. [Reconstruction](Jet/Odd.lean) converts excessive correlation on an intermediate polynomial into shallow circuits for every output bit.
+4. [The suffix checker](Jet/PassDepth.lean) evaluates fixed-site interpolants in parallel. [Soundness and completeness](Jet/Certificate.lean) use a single accepted witness table across the samples. [Enumeration](Jet/EnumSeed.lean) implements the sampler in polynomial time given sufficient padding.
+5. [The case split](Jet/Dichotomy.lean) chooses the even branch when every address fits the depth budget. Otherwise an odd length selects one address and one suffix. [Length decoding](Jet/TagDecode.lean) ensures that the certificate cannot change the branch or suffix at the chosen length.
+6. [The final argument](Jet/TaggedHard.lean) proves the correlation bounds directly for this language. The earlier [conditional reduction](Jet/LeafBound.lean) remains available separately.
 
 ## Check the extension
 
@@ -19,7 +23,7 @@ Use the same dependencies as the worst-case proof below. Run this command from t
 LEAN_NUM_THREADS=12 ./scripts/check.sh --average-case
 ```
 
-The three audits have [12](audit/accepting-tables.txt), [32](audit/average-case.txt) and [33](audit/chains.txt) named reports, with some overlap. The axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. It checks the implications as stated, including their hypotheses. The extension awaits independent statement review.
+The four audits have [12](audit/accepting-tables.txt), [32](audit/average-case.txt), [33](audit/chains.txt) and [77](audit/amplification.txt) named reports, with overlap. The axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. It checks declarations with their stated hypotheses. Independent statement review remains pending.
 
 # Worst-case NSUBEXP ⊄ nonuniform NC¹ in Lean
 

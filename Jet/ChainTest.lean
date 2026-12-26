@@ -42,7 +42,7 @@ theorem truth_succ (f : Fn V K) (ops : List (Stage V)) {j : ℕ} (hj : j < ops.l
 
 variable {f : Fn V K} {ops : List (Stage V)} {s m : ℕ}
 
-private theorem degree_drop (bounded : Bounded f s ops) (k : ℕ) :
+theorem degree_drop (bounded : Bounded f s ops) (k : ℕ) :
     Degree (run f (ops.drop k)) s := by
   induction ops generalizing k with
   | nil => simpa only [List.drop_nil, run, Bounded] using bounded
