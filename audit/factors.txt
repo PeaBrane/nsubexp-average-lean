@@ -450,3 +450,26 @@ Front.numberedFour_eq {p : ℕ} (C : Cslib.Circuits.Circuit Cslib.Circuits.Boole
 'Front.numberedQuery_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.numberedRow_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.numberedFour_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.issue_time :
+  Turing.MultiTapeTM.ComputableInPolyTime Front.issue (Cslib.Encoding.encProd Front.encMeta Front.encSlot)
+    (Cslib.Encoding.encProd Front.encPairReq Front.encPairReq)
+Front.responses_time {xs : Front.TableInput → List Front.FactorSlot} (hx : Front.Batch Front.encSlot xs) :
+  Front.Batch (Cslib.Encoding.encProd Front.encPairBit Front.encPairBit) fun v => List.map (Front.responses v) (xs v)
+Front.factorSlot_correct {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1)
+  (off : ℕ) (w : List Bool) (r : Front.RowIndex C) (u : Front.Extra p)
+  (j : Front.ChunkTerm (SumsOfProducts.blockCount p)) (i : Fin (SumsOfProducts.blockCount p)) (x : Front.Words p) :
+  Front.factorResult h C r u j i x (Front.responses (Front.tableInput C off w) (Front.factorSlot h C r u j i x)) =
+    Front.chunkFactor h C (Front.unpack C off w) r u j i x
+'Front.finiteMap_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.aWire_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.aCoord_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.posTerm_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.negTerm_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gateCode_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowCode_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedQuery_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedRow_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedFour_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.issue_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.responses_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.factorSlot_correct' depends on axioms: [propext, Classical.choice, Quot.sound]

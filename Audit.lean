@@ -1,3 +1,4 @@
+import Front.SlotTime
 import Front.RawQueries
 import Front.FactorReads
 import Front.RawTime
@@ -382,3 +383,20 @@ import Front.Integral
 #print axioms Front.numberedQuery_eq
 #print axioms Front.numberedRow_eq
 #print axioms Front.numberedFour_eq
+
+#check Front.issue_time
+#check Front.responses_time
+#check Front.factorSlot_correct
+#print axioms Front.finiteMap_time
+#print axioms Front.aWire_time
+#print axioms Front.aCoord_time
+#print axioms Front.posTerm_time
+#print axioms Front.negTerm_time
+#print axioms Front.gateCode_time
+#print axioms Front.rowCode_time
+#print axioms Front.numberedQuery_time
+#print axioms Front.numberedRow_time
+#print axioms Front.numberedFour_time
+#print axioms Front.issue_time
+#print axioms Front.responses_time
+#print axioms Front.factorSlot_correct
