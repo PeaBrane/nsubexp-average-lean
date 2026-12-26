@@ -1,3 +1,5 @@
+import Front.RouteSpec
+import Front.RouteTime
 import Front.FiniteCompiler
 import Front.JoinTime
 import Front.CombineSpec
@@ -1044,3 +1046,45 @@ import Front.Integral
 #print axioms Front.Compiles.spec
 #print axioms Front.compilerSpec_exists
 #print axioms Front.transfer_of_compiles
+
+#check Front.greedy_views
+#check Front.scanWords_spec
+#check Front.buildMasks_spec
+#check Front.buildSelectors_spec
+#check Front.buildOrientations_spec
+#print Front.Routing.Generated
+#check Front.buildRoute_time
+#check Front.buildRoute_spec
+#check Front.transfer_of_compiles
+#print axioms Front.greedy_enough
+#print axioms Front.greedy_views
+#print axioms Front.eraseDups_map
+#print axioms Front.different_time
+#print axioms Front.nearOn_time
+#print axioms Front.chooseViews_time
+#print axioms Front.mem_viewLabel
+#print axioms Front.differing_count
+#print axioms Front.clashes_eq
+#print axioms Front.chooseViews_eq
+#print axioms Front.coordList
+#print axioms Front.allWords
+#print axioms Front.scanWords_spec
+#print axioms Front.takeLabels_time
+#print axioms Front.maskList_time
+#print axioms Front.scanWords_time
+#print axioms Front.validSelectors_time
+#print axioms Front.univ_projection
+#print axioms Front.maskList_mem
+#print axioms Front.slotIndex_val
+#print axioms Front.slotIndex_order
+#print axioms Front.rangeBinary_time
+#print axioms Front.buildMasks_time
+#print axioms Front.buildSelectors_time
+#print axioms Front.joint_lower
+#print axioms Front.testSelector_eq
+#print axioms Front.pick_serial
+#print axioms Front.buildMasks_spec
+#print axioms Front.buildSelectors_spec
+#print axioms Front.buildOrientations_spec
+#print axioms Front.buildRoute_time
+#print axioms Front.buildRoute_spec

@@ -1,8 +1,8 @@
 # NSUBEXP versus nonuniform NC¹ in Lean
 
-**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. For each valid width Lean proves existence of a matching input template and bounded circuit for the complete recursion tree. We still need a polynomial-time machine that produces both lists.
+**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. For each valid width Lean proves existence of a matching input template and bounded circuit for the complete recursion tree. The routing choices at each internal node can now be computed in polynomial time on its local inputs. We still need one machine that produces both lists and meets the time bound across the whole tree.
 
-[`transfer_of_compiler`](Front/CompilerTransfer.lean) asks for one polynomial-time generator of two lists for a single row. [The transcript](audit/joins.txt) records the exact hypotheses, the tree induction and the finite existence proof. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. A theorem with a clean axiom report can still have explicit hypotheses.
+[`transfer_of_compiler`](Front/CompilerTransfer.lean) asks for one polynomial-time generator of two lists for a single row. [The transcript](audit/routing.txt) records the exact hypotheses, the tree induction, finite existence and the routing algorithm. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. A theorem with a clean axiom report can still have explicit hypotheses.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [recursive circuit checkpoint](audit/joins.txt) contains 763 matching reports. Earlier transcripts cover [ranked transforms](audit/ranks.txt), [leaf generation](audit/leaves.txt), the [arithmetic verifier](audit/sums.txt), [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [routing checkpoint](audit/routing.txt) contains 795 matching reports. Earlier transcripts cover [recursive circuits](audit/joins.txt), [ranked transforms](audit/ranks.txt), [leaf generation](audit/leaves.txt), the [arithmetic verifier](audit/sums.txt), [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -166,7 +166,17 @@ For each k from 0 to q and each i from 0 to k, [RankPair.lean](Front/RankPair.le
 
 [TreeRows.lean](Front/TreeRows.lean) proves `Schedule.hasRows` by induction. With d levels and M output points, the width of a complete circuit is at most 12 · 5ᵈ · M. [TreeBudget.lean](Front/TreeBudget.lean) gives the depth bound. Each step charges the three child depths and the added layers for permutation and combination. [TreePoly.lean](Front/TreePoly.lean) bounds both depth and the width multiplier by a fixed polynomial in the padded width.
 
-[FiniteCompiler.lean](Front/FiniteCompiler.lean) proves `compilerSpec_exists`. The proof chooses a schedule, orders and labels separately for each width. A separating language would follow from a **single polynomial-time generator** meeting the specification. Neither the finite existence theorem nor the local generation bounds establish this. In particular, a uniform program must produce the routing choices, point labels and instructions from the width and short-table indices, with bounds on the whole computation.
+[FiniteCompiler.lean](Front/FiniteCompiler.lean) proves `compilerSpec_exists`. The proof chooses a schedule, orders and labels separately for each width. A separating language would follow from a **single polynomial-time generator** meeting the specification. A uniform program must generate the input to each local algorithm, track the order of points and instructions and bound the combined cost across the tree.
+
+## Computing the routing choices
+
+[RouteProgram.lean](Front/RouteProgram.lean) takes a unary exponent a for the term count, a list of short-table indices, a unary suffix length ℓ and one list of omitted suffix coordinates for each term. [RouteSpec.lean](Front/RouteSpec.lean) proves that the following deterministic choices work when the index list covers the required tables and the omission bound holds.
+
+1. Scan binary words of length 64(a + 1) in index order. Retain a word if it differs from each retained word in more than a quarter of the coordinates. [MaskSpec.lean](Front/MaskSpec.lean) converts the first 2^a retained words to masks by picking one of two copies of each coordinate. Each directed mask difference has at least 16(a + 1) entries.
+2. Write q = 128(a + 1) − 1. Filter the subsets of the q + 1 mask coordinates, keeping those that meet every directed difference. [SelectorSpec.lean](Front/SelectorSpec.lean) shows that at least 2^q pass. The first 2^q, in order, supply both the rank table and the q-bit prefix numbers.
+3. Scan ℓ-bit words again, testing distance separately on each term’s omitted suffix coordinates. [GreedyCover.lean](Front/GreedyCover.lean) proves the count by covering all candidate words with the rejected neighborhoods around the retained words. [OrientationSpec.lean](Front/OrientationSpec.lean) assigns one retained word to each selector. The distance guarantees enough omitted coordinates in the joint child.
+
+[RouteTime.lean](Front/RouteTime.lean) proves a polynomial bound in the encoded input length, including the index list. The same bound applies on malformed inputs. [TakeBinary.lean](Front/TakeBinary.lean) caps each requested prefix at the available length before constructing its unary count. The proof still has to propagate omission lists, construct point labels and generate symbolic instructions in circuit order.
 
 ## Native machine operations
 
