@@ -1,3 +1,4 @@
+import Front.ProductSetup
 import Front.TemplateTransfer
 import Front.SetupTime
 import Front.StreamTransfer
@@ -609,3 +610,72 @@ import Front.Integral
 #print axioms Front.transfer_of_guarded_plan
 #print axioms Front.TemplateAgreement.agrees
 #print axioms Front.transfer_of_template
+
+#check Front.finish_padded
+#check Front.entry_used
+#check Front.multiplyCells_value
+#check Front.passes_preserving_size
+#check Front.batch_products
+#check Front.prepared_products
+#check Front.product_value
+#print Front.productTotal
+#check Front.productTotal_eq
+#print Front.ProductTime
+#print Front.ProductAgreement
+#check Front.product_setup
+#check Front.transfer_of_products
+#print axioms Front.productOrder_index
+#print axioms Front.rowOrder_index
+#print axioms Front.fetch_replyOffset
+#print axioms Front.rowTemplate_get
+#print axioms Front.prodStep_fst
+#print axioms Front.prodSteps_fst
+#print axioms Front.prodSteps_length
+#print axioms Front.passStrides_time
+#print axioms Front.passStrides_count
+#print axioms Front.passStrides_width
+#print axioms Front.signed_width
+#print axioms Front.prodSteps_cellMax
+#print axioms Front.prodSteps_size
+#print axioms Front.multiplyCells_value
+#print axioms Front.Fast.itemCount
+#print axioms Front.Fast.oneRead
+#print axioms Front.oneReadPass
+#print axioms Front.passes_preserving_size
+#print axioms Front.prodStep_time
+#print axioms Front.batch_products
+#print axioms Front.firstSlot_eq
+#print axioms Front.slot_number
+#print axioms Front.productIndex_lt
+#print axioms Front.pattern_nonempty
+#print axioms Front.finish_padded
+#print axioms Front.entry_used
+#print axioms Front.coreReads_nonempty
+#print axioms Front.maskedValues_length
+#print axioms Front.maskedValues_get
+#print axioms Front.maskSlot_time
+#print axioms Front.mask_batch
+#print axioms Front.index_batch
+#print axioms Front.productReplies_length
+#print axioms Front.productCount_time
+#print axioms Front.firstSlot_time
+#print axioms Front.productReplies_time
+#print axioms Front.prepared_products
+#print axioms Front.rowLayout_offset
+#print axioms Front.replyOffset_lt
+#print axioms Front.replyOffset_get
+#print axioms Front.packed_count
+#print axioms Front.marked_entry
+#print axioms Front.productReplies_get
+#print axioms Front.slot_stride
+#print axioms Front.product_value
+#print axioms Front.productTotal_eq
+#print axioms Front.productHeader_time
+#print axioms Front.productModulus_eq
+#print axioms Front.product_pipeline
+#print axioms Front.header_narrow
+#print axioms Front.products_input_bound
+#print axioms Front.header_fast
+#print axioms Front.products_fast
+#print axioms Front.product_setup
+#print axioms Front.transfer_of_products
