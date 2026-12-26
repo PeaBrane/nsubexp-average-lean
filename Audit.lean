@@ -1,3 +1,4 @@
+import Front.Separation
 import Front.VisitRoot
 import Front.NodeLeaf
 import Front.RowCodeSize
@@ -1155,3 +1156,89 @@ import Front.Integral
 #print axioms Front.Traversal.eval_sound
 #print axioms Front.Traversal.root_sound
 #print axioms Front.transfer_of_traversal
+
+#check Front.childMerge_spec
+#check Front.compilerTraversal_rules
+#check Front.finishResult_eq
+#print Delay.NSUBEXP
+#print Complexity.NC
+#check Front.nsubexp_not_subset_nc1
+example : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1 :=
+  Front.nsubexp_not_subset_nc1
+#print axioms Front.sideAccept_spec
+#print axioms Front.jointAccept_spec
+#print axioms Front.sideAccept_time
+#print axioms Front.jointAccept_time
+#print axioms Front.branchStep_side
+#print axioms Front.branchStep_joint
+#print axioms Front.branchStep_time
+#print axioms Front.points_count
+#print axioms Front.ChildCorrect.reindex
+#print axioms Front.childLeaf_spec
+#print axioms Front.childLimit_bound
+#print axioms Front.childMerge_spec
+#print axioms Front.childLeaf_time
+#print axioms Front.childMerge_time
+#print axioms Front.decode_label
+#print axioms Front.decodedLabel_time
+#print axioms Front.takeIDs
+#print axioms Front.serial_indices
+#print axioms Front.decodedRows_spec
+#print axioms Front.groupIDs_time
+#print axioms Front.decodedRows_time
+#print axioms Front.compilerTraversal_time
+#print axioms Front.copyIndex_ne_zero
+#print axioms Front.groupOrder_test
+#print axioms Front.serial_getD
+#print axioms Front.unpackOrder
+#print axioms Front.stepValid_of_generated
+#print axioms Front.liftSlot_eq
+#print axioms Front.resultLimit_time
+#print axioms Front.selectorAt_time
+#print axioms Front.maskAt_time
+#print axioms Front.viewAt_time
+#print axioms Front.liftSlot_time
+#print axioms Front.mergeFacts
+#print axioms Front.metaIDs_time
+#print axioms Front.metaPlayers_time
+#print axioms Front.metaDims_time
+#print axioms Front.metaGroups_time
+#print axioms Front.metaMasks_time
+#print axioms Front.outputKeys_time
+#print axioms Front.outputBits_time
+#print axioms Front.outputKeys_eq
+#print axioms Front.outputBits_eq
+#print axioms Front.outputSources_time
+#print axioms Front.outputSources_eq
+#print axioms Front.outputInstruction_eq
+#print axioms Front.outputEntry_eq
+#print axioms Front.outputTemplate_eq
+#print axioms Front.finishResult_eq
+#print axioms Front.outputInstruction_time
+#print axioms Front.outputEntry_time
+#print axioms Front.outputTemplate_time
+#print axioms Front.finishResult_time
+#print axioms Front.pointLabel_mem
+#print axioms Front.pointLabel_injective
+#print axioms Front.pointLabel_eq
+#print axioms Front.pointLabel_leaf
+#print axioms Front.pointLabel_size
+#print axioms Front.decodedBit_time
+#print axioms Front.rawMerge_spec
+#print axioms Front.serial_flat
+#print axioms Front.rawBranch_spec
+#print axioms Front.rawLimit_bound
+#print axioms Front.rawLeaf_time
+#print axioms Front.rawFlatten_time
+#print axioms Front.rawExpand_time
+#print axioms Front.rawExpand_eq
+#print axioms Front.result_leaf
+#print axioms Front.ReadProduct.substReads_masked
+#print axioms Front.ReadProduct.substReads_reads
+#print axioms Front.ReadProduct.substReads_singleton
+#print axioms Front.ReadProduct.substReads_mul
+#print axioms Front.Schedule.requests_subst
+#print axioms Front.compilationLimit_time
+#print axioms Front.result_bound
+#print axioms Front.compilerTraversal_rules
+#print axioms Front.nsubexp_not_subset_nc1

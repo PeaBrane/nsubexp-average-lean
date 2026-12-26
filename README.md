@@ -1,8 +1,25 @@
-# NSUBEXP versus nonuniform NC¹ in Lean
+# NSUBEXP ⊄ nonuniform NC¹ in Lean
 
-**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. For each valid width Lean proves existence of a matching input template and bounded circuit for the complete recursion tree. Lean also verifies a polynomial-time traversal of the recursion tree given timed local operations and a bound on their results. The remaining work is to implement those operations for the circuit and its matching input template.
+[**Theorem**](Front/Separation.lean). There exists one binary language L outside nonuniform NC¹ such that for every positive integer r, L belongs to NTIME(2^⌊n^(1/r)⌋).
 
-[`transfer_of_compiler`](Front/CompilerTransfer.lean) asks for one polynomial-time generator of two lists for a single row. [The transcript](audit/traversal.txt) records the hypotheses of the original reduction and of the new local conditions in [transfer_of_traversal](Front/VisitRoot.lean). [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. A theorem with a clean axiom report can still have explicit hypotheses.
+```lean
+theorem nsubexp_not_subset_nc1 :
+    ∃ L ∈ Delay.NSUBEXP, L ∉ _root_.Complexity.NC 1
+```
+
+The theorem has no hypotheses. The final [axiom report](audit/separation.txt) lists only `propext`, `Classical.choice` and `Quot.sound`. This repository formalizes the worst-case separation in [Shiva Kintali’s manuscript](https://shivakintali.github.io/papers/NEXP.pdf). It makes no claim about who first proved or formalized the result.
+
+## What the statement means
+
+- [NSUBEXP](Blocks/Delay.lean) takes an intersection over r. The language is fixed before r is chosen. The [time class](Shared/Complexity/Definitions/Classes.lean) uses a deterministic multitape verifier with a binary witness. For T(n) = 2^⌊n^(1/r)⌋ a fixed constant c bounds both accepting time and witness length by cT(n) + c. The verifier and c may depend on r.
+- [NC¹](Shared/Complexity/Definitions/CircuitClasses.lean) permits a different [circuit](Shared/Complexity/Definitions/Circuit.lean) at each length. For a fixed c the size is at most nᶜ and depth at most c⌊log₂ n⌋ for all sufficiently large n. Each gate computes an arbitrary Boolean function of at most two arguments. Nonmembership means that for every c the bound fails at arbitrarily large lengths.
+
+## Proof map
+
+1. [Delayed padding](Blocks/Transfer.lean) transfers hardness to one language in the entire intersection. The [reporter](Blocks/Delay.lean) and verifier supply the two sides of the padding argument.
+2. The [table reduction](Front/TableTransfer.lean) reduces the machine construction to a timed modular zero test on a binary witness. The [recursive schedule](Front/Schedule.lean) describes which factors to read and how to recombine them.
+3. A single [compiler](Front/RawBranch.lean) generates both a list of symbolic reads and an arithmetic circuit. [Local correctness](Front/ResultRules.lean) aligns them throughout the traversal. [The output proof](Front/OutputTemplate.lean) identifies the generated instructions with the template required by the verifier.
+4. [The final proof](Front/Separation.lean) applies [the traversal theorem](Front/VisitRoot.lean) with these concrete functions and their time and size bounds.
 
 ## Reproduce the check
 
@@ -12,9 +29,9 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [traversal checkpoint](audit/traversal.txt) contains 849 matching reports. Earlier transcripts cover [routing](audit/routing.txt), [recursive circuits](audit/joins.txt), [ranked transforms](audit/ranks.txt), [leaf generation](audit/leaves.txt), the [arithmetic verifier](audit/sums.txt), [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [full transcript](audit/separation.txt) contains 926 matching reports, including the final declaration. [Audit.lean](Audit.lean) also uses the theorem at its stated type without arguments. Earlier transcripts cover [traversal](audit/traversal.txt), [routing](audit/routing.txt), [recursive circuits](audit/joins.txt), [ranked transforms](audit/ranks.txt), [leaf generation](audit/leaves.txt), the [arithmetic verifier](audit/sums.txt), [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
-## Remaining obligation
+## The verifier specification
 
 [TableTransfer.lean](Front/TableTransfer.lean) proves `transfer_of_tables`. It suffices to exhibit a single function f satisfying two explicit conditions.
 
@@ -37,7 +54,7 @@ The first run fetches the pinned [CSLib Frontier source](https://github.com/csli
 
 Let p be the padded address width, K = 2^⌊log₂(p)/64⌋ and L = ⌊p/(2K)⌋. [Slice.lean](Front/Slice.lean) splits off the final K² bits, moving them into the index of the sum of products. [Shape.lean](Front/Shape.lean) partitions the remaining bits into K words of length L and surplus bits. For each row and each fixing of the surplus bits, the modular contribution is a sum of 2^(6K²) products of K functions, each omitting its designated word. These statements include the exact total sum over all fixings and all rows. The index width b = 6K² satisfies L ≥ 2¹⁶ K¹¹ b eventually. The number of output entries per row, including all fixings, is exactly 2^(p−K²). Even polynomially many such tables fit the clock.
 
-These are the input dimensions in [Shiva Kintali's Lemma 5.1](https://shivakintali.github.io/papers/NEXP.pdf#page=20). The proof of the dimension reduction does not supply a uniform procedure to construct the factor tables from a binary string. Verifying that construction, the recursive summation and their combined running time remains necessary.
+These are the input dimensions in [Shiva Kintali's Lemma 5.1](https://shivakintali.github.io/papers/NEXP.pdf#page=20). The following sections describe the construction and time bounds for the two machines.
 
 ## Explicit factors
 
@@ -69,7 +86,7 @@ Each position either contributes zero or needs a product of replies. The left an
 - Counting repeated requests, [`rowRequests_le`](Front/ChunkReads.lean) bounds the number of four-query records per row by K⁴ · 2^(p−K²).
 - [`readSum_eq`](Front/ChunkReads.lean) recovers exactly the modular sum in `DecidesTables`, including for incorrect witness tables.
 
-These counts bound the finite index sets. The recursive circuit below combines the replies, given a schedule. Constructing and traversing that schedule uniformly remains open here.
+These counts bound the finite index sets. The reconstruction uses one schedule across all rows and fixings. The compiler constructs it using the deterministic routing and stack traversal described below.
 
 ## Computing the finite transforms
 
@@ -85,7 +102,7 @@ This matters for work done once per width. The lemma `core_power` proves that fo
 
 [CoreReads.lean](Front/CoreReads.lean) proves that the same schedule can serve all those fixings, with the same overall bound on input positions. Changing just one short word changes only its containing word, so the omission property survives. Reindexing all assignments recovers the original sum. The stream below uses this shorter schedule.
 
-[CoreTime.lean](Front/CoreTime.lean) constructs the list of indices from 0 to 2ᴰ − 1 and proves the machine-time bound for any polynomial-time procedure on that list and the metadata. [SetupTime.lean](Front/SetupTime.lean) instantiates this bound for both the record generator and the reply processor. A concrete procedure generating the shared schedule in this time remains to be verified.
+[CoreTime.lean](Front/CoreTime.lean) constructs the list of indices from 0 to 2ᴰ − 1 and proves the machine-time bound for any polynomial-time procedure on that list and the metadata. [SetupTime.lean](Front/SetupTime.lean) instantiates this bound for both the record generator and the reply processor.
 
 ## From records to replies
 
@@ -129,7 +146,7 @@ Write F = 2^freeBits for the number of fixings and n for the number of network k
 1. A template for all the signed products, in some ordering of the inputs of a valid shared schedule.
 2. A layered arithmetic circuit with the same input order. Each gate copies, adds, subtracts or multiplies entries of the previous layer. Over any commutative ring the circuit must produce the schedule’s reconstructed values in a fixed output order.
 
-[RowSize](Front/GateShape.lean) bounds the depth by (p + 2)ᵈ and each layer’s input and output counts by 2ᴰ · (p + 2)ᵈ, for one constant d. Every input index must be in range. [Wired](Front/GateShape.lean) also checks that successive widths match on valid p. [CompilerTransfer.lean](Front/CompilerTransfer.lean) lets one program generate both lists. It checks the width conditions in [ValidWidth.lean](Front/ValidWidth.lean) before using the circuit, so the circuit size and correctness proofs are needed only on valid widths. The compiler still needs to generate the schedule, all required labels and the matching input template uniformly.
+[RowSize](Front/GateShape.lean) bounds the depth by (p + 2)ᵈ and each layer’s input and output counts by 2ᴰ · (p + 2)ᵈ, for one constant d. Every input index must be in range. [Wired](Front/GateShape.lean) also checks that successive widths match on valid p. [CompilerTransfer.lean](Front/CompilerTransfer.lean) lets one program generate both lists. It checks the width conditions in [ValidWidth.lean](Front/ValidWidth.lean) before using the circuit, so the circuit size and correctness proofs are needed only on valid widths.
 
 [RepeatEval.lean](Front/RepeatEval.lean) proves that offsetting addresses replicates the circuit across rows. [LaneSemantics.lean](Front/LaneSemantics.lean) proves that keeping the free bits in the low positions of every address runs each copy independently. [LaneProgram.lean](Front/LaneProgram.lean) proves the time bound across all layers. [GateBudget.lean](Front/GateBudget.lean) derives the required bounds from circuit sizes, including the finitely many exceptional widths.
 
@@ -166,7 +183,7 @@ For each k from 0 to q and each i from 0 to k, [RankPair.lean](Front/RankPair.le
 
 [TreeRows.lean](Front/TreeRows.lean) proves `Schedule.hasRows` by induction. With d levels and M output points, the width of a complete circuit is at most 12 · 5ᵈ · M. [TreeBudget.lean](Front/TreeBudget.lean) gives the depth bound. Each step charges the three child depths and the added layers for permutation and combination. [TreePoly.lean](Front/TreePoly.lean) bounds both depth and the width multiplier by a fixed polynomial in the padded width.
 
-[FiniteCompiler.lean](Front/FiniteCompiler.lean) proves `compilerSpec_exists`. The proof chooses a schedule, orders and labels separately for each width. A separating language would follow from a **single polynomial-time generator** meeting the specification. A uniform program must generate the input to each local algorithm, track the order of points and instructions and bound the combined cost across the tree.
+[FiniteCompiler.lean](Front/FiniteCompiler.lean) first proves that each individual width admits suitable lists. Its `transfer_of_compiles` requires one polynomial-time generator across all widths. The next steps construct that generator, including the orders of both lists.
 
 ## Computing the routing choices
 
@@ -184,7 +201,9 @@ For each k from 0 to q and each i from 0 to k, [RankPair.lean](Front/RankPair.le
 
 [VisitSize.lean](Front/VisitSize.lean) bounds both stacks even on malformed inputs by discarding pushes whose encoded size exceeds a supplied limit. [VisitClock.lean](Front/VisitClock.lean) proves polynomial time for a unary limit computed in polynomial time and for any pair of polynomial-time leaf and merge operations. [VisitInduction.lean](Front/VisitInduction.lean) proves that no necessary push is discarded on valid inputs if every local result satisfies the bound.
 
-[VisitRoot.lean](Front/VisitRoot.lean) states the remaining local obligations. We need fixed leaf, merge and final output functions, proofs of their running times, and a polynomial limit on the intermediate data. The [node rules](Front/NodeRule.lean) must relate those data to the semantic schedule. At the root the final output must satisfy [CompilesAt](Front/FiniteCompiler.lean), including the exact order of symbolic input instructions. [NodeLeaf.lean](Front/NodeLeaf.lean) already supplies the leaf circuit, input key labels and output subset labels.
+[ResultLimit.lean](Front/ResultLimit.lean) supplies the bound for both parts of a result. [PointLabel.lean](Front/PointLabel.lean) identifies a point by its 1-bit positions. [DecodedSpec.lean](Front/DecodedSpec.lean) reconstructs the points in parent output order. [ChildSpec.lean](Front/ChildSpec.lean) keeps the permutation of input masks explicit when joining the three child circuits.
+
+[BranchStepSpec.lean](Front/BranchStepSpec.lean) decodes the child term number, checks the mask and replaces a read by one or two parent reads, or by a masked product. [RawFork.lean](Front/RawFork.lean) proves that the resulting list follows the same input order as the joined circuit. [OutputKeys.lean](Front/OutputKeys.lean) recovers both row keys and the extra bits from the root term number. [OutputSources.lean](Front/OutputSources.lean) recovers the locations of all fixed and free bits. The resulting [template](Front/OutputTemplate.lean) agrees entry by entry with the shared schedule.
 
 ## Native machine operations
 
