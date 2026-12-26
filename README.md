@@ -5,10 +5,11 @@
 This extension works toward the qualitative common-length result in [AI Complexity Notes, Paper 4](https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1).
 
 * [`Jet.growing_minimum`](Jet/DiagonalClock.lean) gives a polynomial-time clock t on unary h that tends to infinity. On one infinite set of lengths, the verifier accepts at least one table and every accepted table requires depth greater than t(h)⁴ (⌊log₂ h⌋ + 1). The clock uses only [earlier successful searches](Jet/SlowClock.lean).
-* [`Jet.SuffixTest.short_field_error`](Jet/ShortField.lean) bounds the fraction of uniform challenges passing a false starting claim by ⅛ under the stated degree and field-size conditions. Showing that witness-generated samples detect those errors remains open here.
+* [`Jet.Chain.hard_table_chains`](Jet/ClosedHard.lean) uses [CSLib Frontier](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0)'s Kannan language and PSPACE reduction to quantified 3-CNF. For every sufficiently large b we get a truth table on 3(b+1) bits that requires depth greater than b. A single polynomial-time reduction maps each padded address to a quantified formula. A validity bit and a polynomial chain over any field of characteristic two give the table entry. One constant c bounds the number of stages and the affine-line degrees by 2^(cb) at every address.
+* [`Jet.Chain.hard_table_checks`](Jet/EntryCheck.lean) gives a check for each bit. An honest tuple passes every challenge. For s = 2^(cb) and a field of at least 8s² elements, a fixed tuple of claims and degree-at-most-s lines reporting the wrong bit passes at most ⅛ of uniform challenge sequences. The proof uses [suffix soundness](Jet/ChainTest.lean). It allows arbitrary functions for the claims and lines.
 * [`Jet.formulas_of_towers`](Jet/LeafBound.lean) is conditional. Given the construction, it yields one language in NSUBEXP and one infinite set of lengths. For each fixed positive integer a, eventually on that set every binary formula with at most Nᵃ leaves has absolute uniform sign correlation at most N⁻ᵃ with the language.
 
-The missing construction must supply one polynomial-time certificate checker, short accepting proofs, the polynomial chain and its depth bounds, the hard diagonal, and the sampling and reconstruction arguments. [`Jet.Tower.select`](Jet/Tower.lean) handles the choice of length once those properties hold.
+The table has worst-case hardness. We still need amplification and depth reconstruction, a proof that witness-generated samples catch false claims, and a uniform polynomial-time certificate checker with short proofs and the required depth bounds. [`Jet.AddressFamily.tower`](Jet/Address.lean) allows separate chains per address once those properties hold. [`Jet.Tower.select`](Jet/Tower.lean) then selects a hard length.
 
 ## Check the extension
 
@@ -18,7 +19,7 @@ Use the same dependencies as the worst-case proof below. Run this command from t
 LEAN_NUM_THREADS=12 ./scripts/check.sh --average-case
 ```
 
-The two audits have [12](audit/accepting-tables.txt) and [32](audit/average-case.txt) named reports, with some overlap. The axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. It checks the implications as stated, including their hypotheses. The extension awaits independent statement review.
+The three audits have [12](audit/accepting-tables.txt), [32](audit/average-case.txt) and [33](audit/chains.txt) named reports, with some overlap. The axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. It checks the implications as stated, including their hypotheses. The extension awaits independent statement review.
 
 # Worst-case NSUBEXP ⊄ nonuniform NC¹ in Lean
 
