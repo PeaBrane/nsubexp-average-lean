@@ -16,16 +16,20 @@ def ReplyTime (f : ReplyInput → Bool) :=
 
 variable {xs : TableInput → List FactorSlot} {f : ReplyInput → Bool}
 
-theorem stream_pipeline (generate : FromTable (encList encSlot) xs)
-    (shape : ∀ v, IsStream v (xs v)) (reduce : ReplyTime f) :
+theorem batch_pipeline (generate : Batch encSlot xs) (reduce : ReplyTime f) :
     TableTime (fun v => f (v.1, (xs v).map (evaluateSlot v))) := by
-  have batch := (stream_eval_time generate shape).1
+  have batch := (evaluateSlot_time generate).1
   have count := table_list_bound batch
   have vol : Bounded tableWidth tableVolume (fun v => 2 ^ shaved v.1.1.1) := by
     refine ⟨0, fun v => ?_⟩
     simp only [tableVolume, pow_zero, mul_one]
     omega
   exact (meta_fast.prod batch).then_fast reduce (meta_narrow.add count.table_size) (count.add vol)
+
+theorem stream_pipeline (generate : FromTable (encList encSlot) xs)
+    (shape : ∀ v, IsStream v (xs v)) (reduce : ReplyTime f) :
+    TableTime (fun v => f (v.1, (xs v).map (evaluateSlot v))) := by
+  exact batch_pipeline ⟨generate, stream_width_bound shape⟩ reduce
 
 /-- The two algorithms must agree on the order of the padded products.
 Both time bounds are uniform, even for malformed inputs. -/

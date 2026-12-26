@@ -2,7 +2,7 @@
 
 **Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded evaluation of the modular sum in the certificate verifier.
 
-[StreamTransfer.lean](Front/StreamTransfer.lean) splits this task between two machines. The [recorded statements](audit/core.txt) show their required properties. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+[TemplateTransfer.lean](Front/TemplateTransfer.lean) reduces this task to a template builder and a reply processor. The [recorded statements](audit/order.txt) show what the two programs must compute. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [short-word checkpoint](audit/core.txt) contains 357 matching reports. Earlier transcripts cover the [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [ordered template checkpoint](audit/order.txt) contains 414 matching reports. Earlier transcripts cover the [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -21,7 +21,7 @@ The first run fetches the pinned [CSLib Frontier source](https://github.com/csli
 1. **Correctness.** For any padded width p satisfying [Fits](Front/Shape.lean), one-output Boolean circuit C with p inputs, offset and tape w, f accepts exactly when the modular sum over all rows, surplus bits and words vanishes. There is no promise on the contents of w.
 2. **Time.** One fixed deterministic multitape machine computes f on all encoded inputs, including malformed circuit descriptions. Writing K = 2^⌊log₂(p)/64⌋, the bound is (|w| + 2^(p−K²) + 1) times a fixed polynomial in the encoded metadata length plus the bit length of |w| plus two. The [metadata](Front/TableInput.lean) contain p and the offset in unary and the raw circuit code.
 
-[ChunkReads.lean](Front/ChunkReads.lean) proves that a shared schedule gives the correct sum and bounds the number of four-query records per row. A uniform machine still has to choose the orientations and selectors, enumerate those records and evaluate the transforms and modular arithmetic within the clock. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
+[ChunkReads.lean](Front/ChunkReads.lean) proves that a shared schedule gives the correct sum and bounds the number of four-query records per row. Given one template for each width, the machine now generates those records within the clock. It still needs to construct that template uniformly and evaluate the transforms and modular arithmetic on the resulting replies. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
 
 ## Binary certificate
 
@@ -93,12 +93,22 @@ This matters for work done once per width. The lemma `core_power` proves that fo
 
 [StreamSum.lean](Front/StreamSum.lean) locates replies using the inverse bijection, discards the padding and recovers the full modular sum. [StreamTime.lean](Front/StreamTime.lean) proves that a machine generating a list of this form in the time bound can be followed by the existing batched reader and signed evaluation without leaving that time bound.
 
-The conditional theorem [`transfer_of_stream`](Front/StreamTransfer.lean) leaves two programs to implement and verify.
+The conditional theorem [`transfer_of_stream`](Front/StreamTransfer.lean) separates the work into two programs.
 
 1. **Generate the records.** Produce the list in a specified order within the table time bound. On malformed inputs it is permissible to return an empty list.
 2. **Combine the replies.** Given only metadata and the signed replies, test whether the reconstructed sum vanishes. The order must agree with the generator, and the test must work for every list of the prescribed length.
 
 Both programs must respect their clocks on all encoded inputs. The layout is a mathematical description used to prove correctness. Neither machine receives it as advice.
+
+## Generating ordered records
+
+[CoreTemplate.lean](Front/CoreTemplate.lean) extracts a table of products from the recursive schedule. Its entries describe which term, block and short word to use. The table with padding has at most 2ᴰ K⁴ positions. The circuit, row, outer fixing and witness tape play no part in that table.
+
+[BitPlacement.lean](Front/BitPlacement.lean) determines each bit of the original point from either a constant or a bit of the fixing index. [RowTemplate.lean](Front/RowTemplate.lean) adds the row number to each real instruction and leaves padding alone. The rows follow the order of inputs, gates and the output. Within a row, the schedule key comes first, followed by the slot within the product, then the fixing. The fixing varies fastest. [PatternOrder.lean](Front/PatternOrder.lean) proves that expanding this list produces exactly the required stream, in order.
+
+[TemplateTime.lean](Front/TemplateTime.lean) proves the cost of preparing all rows from the template. [PlanTime.lean](Front/PlanTime.lean) proves the cost of expanding the full stream. A shift of the position gives the instruction index for a batched lookup. The low bits give the fixing used by [Recipe.lean](Front/Recipe.lean). [PlanGuard.lean](Front/PlanGuard.lean) and [GuardTime.lean](Front/GuardTime.lean) check the stream size and encoded record widths before expansion. These checks leave every valid plan unchanged and bound expansion even on malformed descriptions.
+
+The remaining hypotheses of [`transfer_of_template`](Front/TemplateTransfer.lean) require a single polynomial-time builder on the unary width p and the binary index list from 0 to 2ᴰ − 1, a reply processor satisfying `ReplyTime`, and agreement on one schedule and key order for each valid p. The [existence proof](Front/BuildSchedule.lean) alone gives no running time for choosing the schedule. The reply processor still has to carry out the reconstruction, including the distinction between a masked product and an empty product.
 
 ## Native machine operations
 

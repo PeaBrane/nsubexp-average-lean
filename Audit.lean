@@ -1,3 +1,4 @@
+import Front.TemplateTransfer
 import Front.SetupTime
 import Front.StreamTransfer
 import Front.ChunkReads
@@ -537,3 +538,74 @@ import Front.Integral
 #print axioms Front.reply_meta_narrow
 #print axioms Front.reply_meta_fast
 #print axioms Front.reply_setup
+
+#check Front.pattern_entries
+#check Front.expand_plan
+#check Front.batch_expand
+#check Front.generateSlots_time
+#print Front.AgreesOnPlans
+#check Front.transfer_of_plan
+#check Front.rowPlan_eq
+#check Front.prepare_time
+#check Front.guardPlan_eq
+#check Front.guarded_generate
+#check Front.transfer_of_guarded_plan
+#print Front.TemplateAgreement
+#check Front.transfer_of_template
+#print axioms Front.batch_pipeline
+#print axioms Front.batch_interval
+#print axioms Front.Batch.localMap
+#print axioms Front.Batch.context
+#print axioms Front.Batch.pick
+#print axioms Front.sourceAt_bound
+#print axioms Front.sourceAt_eq
+#print axioms Front.sources_eq
+#print axioms Front.ReadProduct.map_mul
+#print axioms Front.ReadProduct.slots_map
+#print axioms Front.Schedule.requests_map
+#print axioms Front.fill_pattern
+#print axioms Front.pattern_entries
+#print axioms Front.freeNumber_testBit
+#print axioms Front.freeBits_le
+#print axioms Front.recipe_lookup
+#print axioms Front.expand_plan
+#print axioms Front.plan_exists
+#print axioms Front.recipeEntry_width
+#print axioms Front.FitsPlan.stream
+#print axioms Front.FitsPlan.short
+#print axioms Front.plan_stream
+#print axioms Front.plan_count
+#print axioms Front.plan_narrow
+#print axioms Front.freeBits_time
+#print axioms Front.recipe_index_time
+#print axioms Front.fixing_index_time
+#print axioms Front.batch_expand
+#print axioms Front.generateSlots_time
+#print axioms Front.productOrder_fst
+#print axioms Front.productOrder_snd
+#print axioms Front.ofFn_map_range
+#print axioms Front.takeSource_time
+#print axioms Front.runRecipe_time
+#print axioms Front.run_makeRecipe
+#print axioms Front.run_recipeEntry
+#print axioms Front.recipeEntry_bits
+#print axioms Front.recipe_width
+#print axioms Front.transfer_of_plan
+#print axioms Front.stamp_instruction
+#print axioms Front.rowTemplate_length
+#print axioms Front.replicateRows_eq
+#print axioms Front.rowPlan_eq
+#print axioms Front.stamp_time
+#print axioms Front.stampRow_time
+#print axioms Front.rowCount_time
+#print axioms Front.prepare_time
+#print axioms Front.guardPlan_eq
+#print axioms Front.guardPlan_count
+#print axioms Front.guardPlan_narrow
+#print axioms Front.countLimit_time
+#print axioms Front.guardRecipe_time
+#print axioms Front.guarded_time
+#print axioms Front.guarded_generate
+#print axioms Front.transfer_of_guarded_plan
+#print axioms Front.TemplateAgreement.agrees
+#print axioms Front.transfer_of_template
