@@ -1,3 +1,4 @@
+import Front.ChunkReads
 import Front.SlotSum
 import Front.SlotTime
 import Front.RawQueries
@@ -421,3 +422,62 @@ import Front.Integral
 #print axioms Front.evaluateReply_time
 #print axioms Front.evaluateSlot_time
 #print axioms Front.slot_sum
+
+#check Front.schedule_exists
+#check Front.schedule_correct
+#check Front.Schedule.entries_eq
+#check Front.schedule_inputs
+#check Front.Schedule.restore_requests
+#check Front.chunkReads_length
+#check Front.rowRequests_le
+#check Front.rebuildChunk_eq
+#check Front.readSum_eq
+#print axioms Front.sideSet_mem
+#print axioms Front.sideSet_size
+#print axioms Front.fixed_views
+#print axioms Front.sideSet_omits
+#print axioms Front.jointSet_omits
+#print axioms Front.write_readSubset
+#print axioms Front.leafEval_eq
+#print axioms Front.mapFactors_omits
+#print axioms Front.mapFactors_sum
+#print axioms Front.groupedDecode_apply
+#print axioms Front.masks_for
+#print axioms Front.mask_count
+#print axioms Front.sideFactors_omits
+#print axioms Front.jointFactors_omits
+#print axioms Front.leftFactors_sum
+#print axioms Front.rightFactors_sum
+#print axioms Front.jointFactors_sum
+#print axioms Front.joinFactors
+#print axioms Front.Routing.assemble_eq
+#print axioms Front.Routing.side_omits
+#print axioms Front.Routing.joint_omits
+#print axioms Front.Routing.combine_eq
+#print axioms Front.Schedule.run_eq
+#print axioms Front.Routing.supply
+#print axioms Front.schedule_exists
+#print axioms Front.Routing.selCount
+#print axioms Front.Routing.output_count
+#print axioms Front.Schedule.paths_eq
+#print axioms Front.Schedule.entries_eq
+#print axioms Front.Schedule.inputs_le
+#print axioms Front.chunkSchedule_exists
+#print axioms Front.schedule_correct
+#print axioms Front.schedule_inputs
+#print axioms Front.leafIndex_card
+#print axioms Front.leafFinish_load
+#print axioms Front.Network.join_size
+#print axioms Front.Schedule.network_size
+#print axioms Front.Schedule.restore_load
+#print axioms Front.Schedule.load_rel
+#print axioms Front.ReadProduct.matches_zero
+#print axioms Front.ReadProduct.matches_keep
+#print axioms Front.ReadProduct.matches_mul
+#print axioms Front.ReadProduct.singleton
+#print axioms Front.Schedule.requests_match
+#print axioms Front.Schedule.restore_requests
+#print axioms Front.chunkReads_length
+#print axioms Front.rowRequests_le
+#print axioms Front.rebuildChunk_eq
+#print axioms Front.readSum_eq

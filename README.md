@@ -2,7 +2,7 @@
 
 **Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded evaluation of the modular sum in the certificate verifier.
 
-The [proof entry point](Front/TableTransfer.lean) and the [recorded theorem statements](audit/factors.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+The [proof entry point](Front/TableTransfer.lean) and the [recorded theorem statements](audit/schedule.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [factor checkpoint](audit/factors.txt) contains 271 matching reports. Earlier transcripts cover the [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [schedule checkpoint](audit/schedule.txt) contains 320 matching reports. Earlier transcripts cover the [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -21,7 +21,7 @@ The first run fetches the pinned [CSLib Frontier source](https://github.com/csli
 1. **Correctness.** For any padded width p satisfying [Fits](Front/Shape.lean), one-output Boolean circuit C with p inputs, offset and tape w, f accepts exactly when the modular sum over all rows, surplus bits and words vanishes. There is no promise on the contents of w.
 2. **Time.** One fixed deterministic multitape machine computes f on all encoded inputs, including malformed circuit descriptions. Writing K = 2^⌊log₂(p)/64⌋, the bound is (|w| + 2^(p−K²) + 1) times a fixed polynomial in the encoded metadata length plus the bit length of |w| plus two. The [metadata](Front/TableInput.lean) contain p and the offset in unary and the raw circuit code.
 
-Generating the concrete requests within the clock, constructing the recursive factors, choosing the orientations, scheduling the transforms and accounting for the complete computation remain open. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
+[ChunkReads.lean](Front/ChunkReads.lean) proves that a shared schedule gives the correct sum and bounds the number of four-query records per row. A uniform machine still has to choose the orientations and selectors, enumerate those records and evaluate the transforms and modular arithmetic within the clock. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
 
 ## Binary certificate
 
@@ -47,7 +47,7 @@ These are the input dimensions in [Shiva Kintali's Lemma 5.1](https://shivakinta
 
 [FactorReads.lean](Front/FactorReads.lean) proves that four requests to the original tape suffice to recover one specified factor at any point. Constants and input coordinates ignore the returned bits. [RawAccess.lean](Front/RawAccess.lean) and [RawTime.lean](Front/RawTime.lean) connect numbered gates, arguments and outputs to the circuit code and prove polynomial-time access to those fields. [RawTerm.lean](Front/RawTerm.lean) and [RawQueries.lean](Front/RawQueries.lean) prove that the row number, circuit code, term indices, block number and point bits determine the four requests. The point bits are the prefix followed by the sliced suffix. [SlotTime.lean](Front/SlotTime.lean) proves polynomial-time request generation from a short record and verifies the four replies against the specified factor. The [gate](Front/CodeTime.lean), [row](Front/RowCodeTime.lean) and [request](Front/QueryTime.lean) computations operate on raw codes. [ReplyValue.lean](Front/ReplyValue.lean) represents each factor by two flags giving the nonzero status and sign. [SlotEval.lean](Front/SlotEval.lean) proves that a stream of these records can be converted into signed factors within the same class of time bounds. [SlotSum.lean](Front/SlotSum.lean) recovers the required sum of products pointwise from these computed values.
 
-The remaining task is to produce the right stream and combine its values during the recursion. The sum of products identity by itself gives no fast enumeration. Evaluating every term at every point would introduce a factor of 2^(4 + 5K²) into the clock.
+The sum of products identity by itself gives no fast enumeration. Evaluating every term at every point would introduce a factor of 2^(4 + 5K²) into the clock.
 
 ## Recursive step
 
@@ -55,7 +55,21 @@ The remaining task is to produce the right stream and combine its values during 
 
 [Tree.lean](Front/Tree.lean) iterates that argument by induction on the logarithm of the word count. [FullTree.lean](Front/FullTree.lean) applies it to the actual terms of [Shape.lean](Front/Shape.lean), including for an arbitrary purported certificate. Every leaf has just one word and at least as many omitted positions per term as index bits. [NodeCost.lean](Front/NodeCost.lean) proves the numerical factor of five for the proposed child output counts and the inequality 5ᵈ ≤ (2ᵈ)³. [Source.level_fit](Front/FullTree.lean) allows for this factor at all levels in the output budget.
 
-This is a structural existence proof. The tree records a family of identities for every choice of prefix values. The branch does not encode a traversal, a recipe to enumerate the orientations or a machine to check a proposed traversal. The numerical count is a separate arithmetic identity. In particular the tree theorem by itself does not charge the construction of children or the transforms, and is not a time bound for a complete computation. A fast evaluator must operate on the same factor data selected by the encoded input. Merely guessing that unrelated child functions have small presentations would leave a soundness gap.
+## A shared schedule and its reads
+
+[Schedule.lean](Front/Schedule.lean) stores three children at each split. All groups of prefixes and all target masks reuse those children. [FixedViews.lean](Front/FixedViews.lean) gives omission sets independent of the group. [BranchData.lean](Front/BranchData.lean) keeps rejected terms in place with zero factors, so changing the mask preserves the indexing. [GroupPrefix.lean](Front/GroupPrefix.lean) uses one distinguished prefix to label the selector and proves a bijection between the grouped points and the original inputs.
+
+[BuildSchedule.lean](Front/BuildSchedule.lean) proves existence by induction. [ChunkSchedule.lean](Front/ChunkSchedule.lean) applies one schedule at each admissible width to **all** circuits and tapes of that width. The choices depend on the width and the omission sets. The existence proof uses finite choices and gives no machine time bound for finding them.
+
+For d = log₂ K, [ScheduleSize.lean](Front/ScheduleSize.lean) counts 3ᵈ branch paths. Each level j ≤ d contains exactly 5ʲ times as many output entries as the root when all groups and targets are counted. [SparseLeaf.lean](Front/SparseLeaf.lean) restricts the initial data at each leaf to assignments on visible coordinates. [Network.lean](Front/Network.lean) collects these positions into a single finite index type and proves that their values determine every output.
+
+Each position either contributes zero or needs a product of replies. The left and right branches use one factor each, and a correction branch can multiply two. [ReadProduct.lean](Front/ReadProduct.lean) proves that a position therefore requires at most K factor records. Applying this construction to actual witness tapes gives the following guarantees.
+
+- Across all surplus assignments for one row there are at most K³ · 2^(p−K²) positions by `schedule_inputs` in [ChunkSchedule.lean](Front/ChunkSchedule.lean).
+- Counting repeated requests, [`rowRequests_le`](Front/ChunkReads.lean) bounds the number of four-query records per row by K⁴ · 2^(p−K²).
+- [`readSum_eq`](Front/ChunkReads.lean) recovers exactly the modular sum in `DecidesTables`, including for incorrect witness tables.
+
+These counts concern the finite index sets. They leave open the uniform construction and traversal of the schedule and the cost of combining the replies.
 
 ## Computing the finite transforms
 
@@ -67,7 +81,7 @@ At a one-word leaf, each of 2ᵃ summands ignores at least a coordinates. For a 
 
 [Fast.lean](Front/Fast.lean), [Scan.lean](Front/Scan.lean), [Gather.lean](Front/Gather.lean), [Zip.lean](Front/Zip.lean) and [MapPoly.lean](Front/MapPoly.lean) prove closure for fixed compositions of timed scans, batched indexed reads, pairing, interval generation and polynomial processing of short records. [ReadBits.lean](Front/ReadBits.lean) connects these to the actual witness tape and the polynomial-time decoder description. [RowTime.lean](Front/RowTime.lean) computes the row length from x and bounds it in the verifier budget, including small input lengths. [BatchRead.lean](Front/BatchRead.lean) uses the actual row length to read one witness bit per position. This requires a polynomial-time address function on a short shared context and the position. Missing bits default to false. [TableAddress.lean](Front/TableAddress.lean) computes the actual address of an individual factor bit from its indices and the assignment. [ReadSlots.lean](Front/ReadSlots.lean) verifies batched access given a polynomial-time request generator. [BatchApply.lean](Front/BatchApply.lean) combines four reads per record with the original record and a postprocessing step. Its time bound requires polynomial-time request generation and postprocessing on short records. For a stream of factor records, `responses_time` supplies the request generation and reads, and `evaluateSlot_time` includes the arithmetic on their replies. Both require a time bound for producing the stream and a polynomial bound on the width of its records.
 
-Map and zip still require verified local functions and bounds on record widths. [Passes.lean](Front/Passes.lean) proves that a polynomial number of such passes preserves the time bound. The proof uses CSLib Frontier’s multitape fold compiler and charges the intermediate state and unprocessed suffix at each step. It requires bounds on all states reached by the computation and on the sizes of the inputs to each pass. A verifier still needs a concrete schedule and proofs of those bounds, including for malformed guesses.
+Map and zip still require verified local functions and bounds on record widths. [Passes.lean](Front/Passes.lean) proves that a polynomial number of such passes preserves the time bound. The proof uses CSLib Frontier’s multitape fold compiler and charges the intermediate state and unprocessed suffix at each step. It requires bounds on all states reached by the computation and on the sizes of the inputs to each pass. The verifier still needs a machine implementation of the schedule and proofs of those bounds, including for malformed guesses.
 
 ## Attribution
 
