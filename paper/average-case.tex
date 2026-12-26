@@ -1,0 +1,243 @@
+\pdfoutput=1
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{153954}
+\definecolor{teal}{HTML}{00695F}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=teal,urlcolor=teal,bookmarksnumbered=true]{hyperref}
+\usepackage{bookmark}
+\hypersetup{pdftitle={A Lean proof of average-case formula hardness in NSUBEXP},pdfauthor={Yan Ru Pei},pdfkeywords={average-case hardness, Boolean formulas, NSUBEXP, nonuniform NC1, circuit lower bounds, Lean}}
+\newtheorem{theorem}{Theorem}
+\newcommand{\NS}{\mathsf{NSUBEXP}}
+\newcommand{\NC}{\mathsf{NC}^{1}}
+\newcommand{\NT}{\mathsf{NTIME}}
+\newcommand{\F}{\mathbb F}
+\newcommand{\bits}{\{0,1\}}
+\newcommand{\fl}[1]{\lfloor #1\rfloor}
+\newcommand{\src}[2]{\href{https://github.com/PeaBrane/nsubexp-average-lean/blob/10d10f6e44c1b51d902d7c8e8dce0deaa7652108/#1}{#2}}
+\newcommand{\jet}[1]{\src{Jet/#1.lean}{\texttt{#1}}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\texttt{#1}}}
+\newcommand{\trace}[1]{\par\medskip\noindent{\small\color{ink}\textbf{Lean sources.} #1}\par}
+\setlength{\emergencystretch}{1em}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{1.5pt}
+\pagestyle{myheadings}
+\markright{\small\color{ink}Yan Ru Pei\qquad\textit{Average-case formula hardness in NSUBEXP}}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries\color{ink}A Lean proof of average-case formula\\[3pt] hardness in NSUBEXP\par}
+\medskip
+{\large Yan Ru Pei}\quad\href{mailto:yanrpei@gmail.com}{\texttt{yanrpei@gmail.com}}\\[4pt]
+{\small December 26, 2026\quad\textcolor{teal}{Preprint}\quad\href{https://doi.org/10.5281/zenodo.25667315}{doi:10.5281/zenodo.25667315}}
+\end{center}
+\begin{abstract}
+We formalize in Lean a qualitative consequence of AI Complexity Notes 4. One language in NSUBEXP has an infinite set of lengths on which every polynomial-size Boolean formula has negligible correlation with the language under the uniform distribution. The same lengths work for every fixed polynomial bound and for all logarithmic-depth predictors with binary gates. The proof constructs a verifier for truth tables such that, at selected indices, every accepted table is hard. A schedule based on earlier computations lets the verifier use these tables without knowing where the hard indices occur. A polynomial consistency test gives two cases, each yielding a hard slice. The input length identifies the case and its parameters, so the language needs no advice. Lean checks the verifier's running time and the correlation bounds together.
+\end{abstract}
+
+\section{One language and one set of lengths}
+A circuit can fail on a single input yet predict almost every answer.
+For a binary language \(L\), let \(L_n\) be its characteristic function on \(n\) bits. Measure prediction by
+\[
+  \rho(L_n,g)=\left|2\Pr_{x\sim\mathrm{Unif}(\bits^n)}[L_n(x)=g(x)]-1\right|.
+\]
+Thus the predictor and its complement have the same score. We use base-two logarithms and set
+\[
+ \NS=\bigcap_{r=1}^{\infty}\NT\!\left(2^{\fl{n^{1/r}}}\right).
+\]
+
+
+\begin{theorem}\label{thm:main}
+There exist \(L\in\NS\) and an infinite set \(I\) of lengths such that for every positive integer \(a\), at every sufficiently large \(n\in I\),
+\(\rho(L_n,g)\le n^{-a}\) whenever \(g\) has a Boolean formula with at most \(n^a\) input leaves or a Boolean circuit of depth at most \(a\log n\). Both bounds allow arbitrary binary gates. In particular, \(L\) lies outside nonuniform \(\NC\).
+\end{theorem}
+
+Input occurrences count with multiplicity and constants are free. The threshold may depend on \(a\). Taking \(a=10\), for example, bounds the success probability of every \(n^3\)-leaf predictor by \(1/2+1/(2n^{10})\) on the same sufficiently large lengths.
+
+JetBrains Research states a stronger quantitative theorem in AI Complexity Notes~4 \cite[Theorem~1.1]{acn}. We formalize the qualitative consequence above. The proof combines the short verifier from the worst-case separation \cite{kintali,worst} with the transfer of \cite[Theorem~1.1]{transfer}. We construct the hard witnesses that the transfer assumes. The formalization leaves the prescribed time--hardness tradeoff of \cite{acn} outside its scope.
+
+\trace{\jet{AverageCase} states the result. \jet{Correlation} and \jet{LeafBound} define the two tests. All source links refer to one revision of \cite{artifact}.}
+
+\newpage
+\section{How to use an unknown supply of hard tables}
+
+A nondeterministic verifier can guess a truth table, check it, and use it to generate challenges for another test. But a false claim might pass if the prover could choose a predictable table. The key property in \cite{acn} concerns the \emph{least} depth of any table that passes the first check. Here is how we obtain it.
+
+\paragraph{Packing a witness.}
+Write \(\ell(h)=1+\fl{\log h}\) for \(h\ge1\).
+There is a fixed polynomial-time tester \(W\) on a unary index \(h\) and an explicit table \(T\) with
+\[
+ p(h)=h+c_0\fl{\log(h+2)}\quad\text{address bits},\qquad |T|=2^{p(h)}.
+\]
+The intermediate depth estimates use De Morgan circuits. Section~\ref{sec:time} returns to arbitrary binary gates. For every integer \(k\ge1\) there is an \(h\ge k\) with
+\begin{equation}\label{eq:record}
+ \exists T\ W(h,T)=1,\qquad
+ \forall T\quad W(h,T)=1\ \Longrightarrow\ \operatorname{depth}(T)>k^4\ell(h).
+\end{equation}
+Here depth is that of the function mapping an address to the corresponding bit.
+
+The time hierarchy construction selects an input \(u_h\) of length \(h\), computable in polynomial time from \(1^h\). Each verifier in a particular faster time class disagrees with the hierarchy language on arbitrarily late selected inputs. A succinct Cook--Levin reduction supplies a clause decoder. We pack the assignment \emph{and the decoder's wire values} into \(T\). Checking the entries and clauses takes polynomial time in the explicit input length.
+
+Fix \(k\). A depth-\(k^4\ell(h)\) table would give shallow circuits for the assignment and decoder wires by fixing address bits. Unfolding the assignment circuit also bounds its size by a polynomial in \(h\) depending on \(k\). This supplies the shallow wire functions for the short reader of \cite{worst}, based on Kintali's argument \cite{kintali}. Its sum-of-products representation uses the formal machinery of \cite{shallow}. The reader is sound whenever it accepts, and it accepts whenever such a shallow valid table exists, for all sufficiently large \(h\). Choose a late disagreement. Soundness forces a positive instance missed by the reader. It has an accepted table, and none is shallow. This proves \eqref{eq:record} with \(W\) fixed before \(k\).
+
+\paragraph{Reading only the past.}
+Call \eqref{eq:record} a record at level \(k\). Finite search decides it, since depth-bounded circuits unfold to bounded trees. Following \cite[Section~2]{transfer}, on input \(h\) run the decision procedure for at most \(h\) steps on each pair \(k\le i<h\) with \(1\le k\le\fl{\log\fl{\log h}}\). Take \(t(h)\) to be the largest level reported true, or zero if there is none. Use zero at small inputs where the logarithms are undefined.
+
+For fixed \(k\), a successful computation eventually fits every bound, so \(t(h)\to\infty\). Let \(h\) be the first record at level \(k\) with \(h\ge k\). If \(t(h)>k\), its report would come from an earlier \(i\ge t(h)>k\) satisfying \eqref{eq:record} at level \(k\), a contradiction. Thus the current index supplies a record at level \(t(h)\) for arbitrarily large \(h\). The verifier never needs to run the search for the current index.
+
+\trace{\jet{Adversary}, \jet{Minimum}, \jet{Verifier}, \jet{RecordDecision}, \jet{SlowClock} and \jet{Records}.}
+
+\newpage
+\section{Checking a value with short field elements}
+
+Fix a sufficiently large index satisfying \eqref{eq:record} at level \(t(h)\), put \(t=t(h)\) and set
+\[
+ A=128t\ell(h),\qquad b=tA,\qquad d=tb .
+\]
+The proof will use the reserve \(t^4\ell(h)\) to rule out circuits of depth \(d+K(b+\ell(h))\) for the accepted table, for an absolute constant \(K\). Indeed, after division by \(\ell(h)\) the latter bound is \(128t^3+K(128t^2+1)\), eventually at most \(t^4\).
+
+\paragraph{A second table.}
+The table \(T\) generates challenges. The object we want to compute is a different table \(H_b\) on \(3(b+1)\) address bits, of De Morgan depth greater than \(b\). The formal Kannan construction in CSLib Frontier \cite{frontier} provides its bits through one fixed polynomial-space language. Padding an address to length \(2^b-1\) gives the required arity. A depth-\(b\) circuit would unfold to a tree with at most \(2^b\) internal gates, contradicting the size threshold used to define \(H_b\).
+
+\paragraph{From a bit to a polynomial chain.}
+Reduce each padded address to a quantified Boolean formula. We use the short-field construction of \cite[Section~3]{transfer}, which draws on \cite{shamir,chen}. For a three-literal matrix, let \(M_{ji}(x)\) indicate that literal \(i\) of clause \(j\) is false. With one universally quantified selector \(y_j\) per clause, use the terminal polynomial
+\[
+ P_0(x,y)=1-\sum_j y_j\prod_{i=1}^3 M_{ji}(x).
+\]
+Its degree is at most four. If a clause fails, choosing just its selector exposes the failure even in characteristic two. If all clauses hold, every choice gives one.
+
+For a sufficiently large fixed integer \(c\), put \(s=2^{cb}\) and work in \(\F_q\) with \(q=2^{2cb+4}=16s^2\). Quantifier elimination interleaved with multilinearization gives a chain \(P_0,\ldots,P_M\), with \(M\le s\) and degree at most \(s\) on every affine line. Each step combines the child values obtained by setting a single coordinate to zero and one. The root value together with a syntactic check recovers the table bit.
+
+\paragraph{Why the test works.}
+Fix a guessed tuple of circuits claiming the values of \(P_0,\ldots,P_m\). To check a parent value, interpolate the claimed child along the chosen coordinate at \(s+1\) distinct sites. Check the parent rule at the two endpoints and check the interpolation against the child claim at a fresh field element. Continue there. At the terminal, check \(P_0\) directly.
+
+If the parent claim is false and its endpoint test passes, the interpolant differs from the true line. At most \(s\) challenges can let a false value become true. Conditioning on the preceding rounds and summing gives acceptance probability at most \(ms/q\le 1/8\) for a false start. Honest functions pass at every point. The argument needs no degree promise about a dishonest circuit.
+
+\trace{\jet{HardAddress}, \jet{Terminal}, \jet{Closed}, \jet{UniversalTable}, \jet{ChainTest} and \jet{Certificate}.}
+
+\newpage
+\section{Which slice is hard?}
+
+\paragraph{Removing the random choices.}
+The verifier enumerates a Nisan--Wigderson sample \cite{nw,acn} generated from a table \(T\) accepted by \(W\). One tuple of proposed functions must pass on \emph{every} sampled challenge. The prover cannot adapt the tuple to a seed. For a fixed starting point, passing on all seeds with a false claim would distinguish this sample from the uniform distribution with advantage at least \(7/8\).
+
+The depth of the distinguisher matters. Say a field function fits budget \(d\) if substituting inputs whose bits have depth at most \(v\) gives output bits of depth at most \(v+d\), for every \(v\). All proposed functions must fit. Once the challenge vector is given, each coordinate of each point is either fixed or taken from that vector. All round tests can therefore be carried out in parallel. Balanced conjunction combines them. The depth bound pays for a proposed function once along a path, even when there are \(s\) rounds.
+
+The sample reconstruction lemma of \jet{Even} works for advantage greater than \(1/12\). The formal cost estimates bound the sum of test depth and reconstruction overhead by \(d+K(b+\ell(h))\), with \(K\) sufficiently large. Reconstruction would compute \(T\) within the forbidden depth of Section~3. Thus on a good index every passing claim is correct at the tested point. If the true functions through \(P_m\) fit, the same honest tuple works at all points.
+
+\paragraph{Two kinds of input length.}
+At every permitted index, membership means that a certificate passes and the amplified bit is one. In the two formulas below, \(\langle\cdot,\cdot\rangle\) denotes the natural-number pairing function, \(z\) is the integer address and \(m\) specifies a chain position.
+\begin{align*}
+ n_{\rm even}&=2(2^A+h),\\
+ n_{\rm odd}&=2\big(2^{100(c+1)b}+\langle h,\langle z,m\rangle\rangle\big)+1 .
+\end{align*}
+The tag must fit below the displayed power of two. Strip the parity bit and the leading one to recover the tag. Unused input bits are ignored. The proof selects a hard length as follows, using the two alternatives in \cite{acn,transfer}.
+
+\paragraph{Every chain fits.}
+On the even length the verifier guesses a table and checks every entry by a root certificate. Different addresses may use different certificates. The argument above forces the table to equal \(H_b\). The output is its hardness amplification. With \(e=\fl{b/K}\), a depth-\(e\) De Morgan predictor of correlation greater than \(2^{-e}\) would reconstruct \(H_b\) at depth at most \(b\), contrary to its definition.
+
+\paragraph{A chain fails.}
+At a failing address let \(m+1\) be the first failing position. The terminal fits, so \(m\) exists. The odd slice amplifies \(P_m\) by taking an XOR of inner products of its output bits with masks on separate input blocks. One tuple serves all blocks. With \(e=\fl{d/K}\), excess correlation above \(2^{-e}\) at depth \(e\) would recover circuits for every output bit of \(P_m\). The recovery bound leaves enough depth to apply one more stage within \(d\). This contradicts the choice of \(m+1\).
+
+\trace{\jet{PassDepth}, \jet{Even}, \jet{Tagged}, \jet{Diagonal}, \jet{Odd}, \jet{Failure} and \jet{Dichotomy}.}
+
+\newpage
+\section{The time bound and the common set}\label{sec:time}
+
+The choices of address, chain position and parity in Section~4 are part of the proof. The machine receives only a word and a witness. It checks that the data describe a permitted length, recomputes the schedule, verifies the encoded circuits and evaluates the indicated tests. At an index where some accepted tables are easy, the tests might fail to identify the intended polynomial. Membership there is still defined unambiguously by existence of a passing certificate.
+
+\paragraph{The machine model.}
+For membership in \src{Shared/Complexity/Definitions/Classes.lean}{\texttt{NTIME}}\((T)\) we require a deterministic verifier and a constant \(C\) such that \(x\in L\) exactly when some witness of length at most \(C T(n)+C\) leads to acceptance within \(C T(n)+C\) steps, for \(n=|x|\). The constructed verifier is sound at every clock value. The formal theorem uses this convention for each root bound in \src{Blocks/Delay.lean}{\texttt{NSUBEXP}}.
+
+For this construction, the proof encodes the field operations, circuit tuples, challenge enumeration and both output rules by a polynomial-time check on explicit data. Every member admits data of length at most \(2^{h^{61}}\). Including a unary prefix gives the convenient bound \(2^{h^{62}}\). The decoder tries the possible splits and checks each proposed index against the length. These bounds concern a short accepting certificate, with no requirement that all syntactically possible descriptions be short.
+
+Since \(n\ge 2^A\) on a valid encoding and \(t(h)\to\infty\), every fixed power \(h^j\) is eventually at most \(n\). For bounded \(h\) the same estimate holds for large \(n\). Given \(r\), take \(j=124r\) to get \(h^{62}\le n^{1/(2r)}\). Any fixed polynomial in \(n+2^{h^{62}}+2\) is then \(O(2^{\fl{n^{1/r}}})\). A constant absorbs finitely many exceptional lengths. This proves membership for one language throughout the intersection.
+
+\paragraph{One infinite set.}
+At arbitrarily large records the two cases supply the following bounds for the same fixed \(K\). In either row a De Morgan circuit of depth at most \(e\) has correlation at most \(2^{-e}\).
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{lcc}
+\hline
+Selected length & Upper bound on \(1+\fl{\log n}\) & Depth \(e\)\\
+\hline
+Even & \(KA\) & \(\fl{b/K}\)\\
+Odd  & \(Kb\) & \(\fl{d/K}\)\\
+\hline
+\end{tabular}
+\end{center}
+Choose a sequence of these indices tending to infinity, select one length per index and let \(I\) be their range. Since \(n\ge h\), the range is infinite. In either row \(e/\log n\) tends to infinity because \(b/A=d/b=t\). For any fixed \(a\), eventually \(e\ge 2a\ell(n)+1\). This pays for converting arbitrary binary gates to the De Morgan basis and gives \(2^{-e}\le n^{-a}\). The finitely many earlier choices have bounded image, even if lengths repeat.
+
+Finally a formula with at most \(n^a\) input leaves balances to depth at most \(2(8a+1)\log n\) for \(n\ge2\) in the formal bound. Apply the depth result at that larger multiplier. An exact predictor has correlation one, ruling out nonuniform \(\NC\) and completing Theorem~\ref{thm:main}.
+
+\trace{\jet{Runner}, \jet{Recognizes}, \jet{StructuredProof}, \jet{Timing}, \jet{Qualitative} and \jet{LeafBound}.}
+
+\newpage
+\section{Reading and checking the formal proof}
+
+This paper is a guide to the proof in \cite{artifact}. To check the proof, use the cited revision and run the following from the repository root with Git, Bash, tar, awk and elan available.
+\begin{center}
+\texttt{./scripts/check.sh -{}-average-case}
+\end{center}
+The script uses the Lean 4.38.0-rc2 toolchain pinned by CSLib Frontier \cite{frontier}. In particular, the time hierarchy and depth-preserving reconstruction arguments adapt work by Samuel Schlesinger. The \src{upstream/README.md}{source notices} identify the imports and modifications.
+
+The declarations \texttt{Jet.nsubexp\_average\_case} and \texttt{Jet.nsubexp\_average\_case\_not\_nc\_one} have no hypotheses. Their \src{audit/verification.txt}{axiom reports} list only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. In particular, the informal results in \cite{acn,kintali,transfer} supply no axioms to the proof.
+
+\paragraph{A convention about time.}
+Here is the informal connection to a nondeterministic machine that halts on every branch. For a desired \(r\) take the verifier for \(3r\), set \(T=2^{\fl{n^{1/(3r)}}}\) and use its constant \(C\). Guess at most \(CT+C\) bits and simulate for at most \(CT+C\) steps. A fixed integer root can be computed in polynomial time in \(n\), and repeated doubling constructs a unary clock. Even a quadratic overhead in \(T\), plus polynomial time in \(n\), fits the desired bound. This model conversion is separate from the Lean statement.
+
+\paragraph{Preparation.}
+OpenAI Codex agents developed and reviewed the formalization and drafted this exposition. Lean checked the proof. The preprint has not undergone peer review.
+
+\begingroup
+\small
+\begin{thebibliography}{10}
+\setlength{\itemsep}{3pt}
+\bibitem{chen}
+L. Chen. Nondeterministic quasi-polynomial time is average-case hard for ACC circuits.
+\emph{SIAM J. Comput.} 54(4), FOCS19-332--FOCS19-397, 2025. \doi{10.1137/20M1321231}.
+
+\bibitem{shallow}
+Claude, Anthropic.
+\href{https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000161-shallow-functions-sums-of-products}{\emph{Every shallow function is a short sum of products}}.
+Note 000161, 2026.
+
+\bibitem{frontier}
+CSLib community. \href{https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0}{\emph{CSLib Frontier}}.
+Lean library, revision \texttt{df1480dcbc97}, 2026.
+
+\bibitem{acn}
+JetBrains Research, Algorithms and Complexity Theory Lab.
+\href{https://github.com/jet-complexity/ai-complexity-notes/tree/9706ef177d026c01f8bae0f7430c0dde4f07ca11/papers/04-nsubexp-not-in-nc1}{\emph{Subexponential Nondeterministic Time Is Average-Case Hard for \(\NC\)}}.
+AI Complexity Notes 4, \href{https://hexagonmath.org/2612.07902v1}{Hexagon 2612.07902v1}, 2026.
+
+\bibitem{kintali}
+S. Kintali.
+\href{https://shivakintali.github.io/papers/NEXP.pdf}{\emph{\(\mathsf{NEXP}\not\subseteq\mathsf{TC}^{0}_{\mathrm{nu}}\), \(\NS\not\subseteq\mathsf{NC}^{1}_{\mathrm{nu}}\)}}.
+Manuscript, December 25, 2026, Theorem~1.2.
+
+\bibitem{nw}
+N. Nisan and A. Wigderson. Hardness vs randomness.
+\emph{J. Comput. Syst. Sci.} 49(2), 149--167, 1994. \doi{10.1016/S0022-0000(05)80043-1}.
+
+\bibitem{worst}
+Y. R. Pei. \emph{A Lean proof that NSUBEXP escapes nonuniform \(\NC\)}.
+Zenodo preprint, December 2026. \doi{10.5281/zenodo.25658789}.
+
+\bibitem{transfer}
+Y. R. Pei. \emph{From minimum witness depth to average-case hardness for Boolean formulas}.
+Zenodo, 2026. \doi{10.5281/zenodo.25664129}.
+
+\bibitem{artifact}
+Y. R. Pei. \href{https://github.com/PeaBrane/nsubexp-average-lean/tree/10d10f6e44c1b51d902d7c8e8dce0deaa7652108}{\emph{Average-case hardness for nonuniform \(\NC\) in Lean}}.
+Formal proof, revision \texttt{10d10f6e44c1}, 2026. \src{Jet/AverageCase.lean}{Main declarations}.
+
+\bibitem{shamir}
+A. Shamir. IP = PSPACE. \emph{J. ACM} 39(4), 869--877, 1992. \doi{10.1145/146585.146609}.
+\end{thebibliography}
+\endgroup
+\end{document}
