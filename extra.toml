@@ -17,3 +17,7 @@ moreLeanArgs = ["--tstack=65536", "-Dlinter.all=false"]
 [[lean_lib]]
 name = "Front"
 moreLeanArgs = ["--tstack=65536", "-Dlinter.all=false"]
+
+[[lean_lib]]
+name = "Jet"
+moreLeanArgs = ["--tstack=65536"]

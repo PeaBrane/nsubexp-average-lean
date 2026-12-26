@@ -1,4 +1,26 @@
-# NSUBEXP ⊄ nonuniform NC¹ in Lean
+# Average-case formula hardness in Lean
+
+**Research checkpoint.** The average-case separation still depends on constructing [`Jet.TowerConstruction`](Jet/Tower.lean). The paper below accompanies the [published worst-case proof](https://github.com/PeaBrane/nsubexp-nc1-lean).
+
+This extension works toward the qualitative common-length result in [AI Complexity Notes, Paper 4](https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1).
+
+* [`Jet.growing_minimum`](Jet/DiagonalClock.lean) gives a polynomial-time clock t on unary h that tends to infinity. On one infinite set of lengths, the verifier accepts at least one table and every accepted table requires depth greater than t(h)⁴ (⌊log₂ h⌋ + 1). The clock uses only [earlier successful searches](Jet/SlowClock.lean).
+* [`Jet.SuffixTest.short_field_error`](Jet/ShortField.lean) bounds the fraction of uniform challenges passing a false starting claim by ⅛ under the stated degree and field-size conditions. Showing that witness-generated samples detect those errors remains open here.
+* [`Jet.formulas_of_towers`](Jet/LeafBound.lean) is conditional. Given the construction, it yields one language in NSUBEXP and one infinite set of lengths. For each fixed positive integer a, eventually on that set every binary formula with at most Nᵃ leaves has absolute uniform sign correlation at most N⁻ᵃ with the language.
+
+The missing construction must supply one polynomial-time certificate checker, short accepting proofs, the polynomial chain and its depth bounds, the hard diagonal, and the sampling and reconstruction arguments. [`Jet.Tower.select`](Jet/Tower.lean) handles the choice of length once those properties hold.
+
+## Check the extension
+
+Use the same dependencies as the worst-case proof below. Run this command from the repository root.
+
+```sh
+LEAN_NUM_THREADS=12 ./scripts/check.sh --average-case
+```
+
+The two audits have [12](audit/accepting-tables.txt) and [32](audit/average-case.txt) named reports, with some overlap. The axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. It checks the implications as stated, including their hypotheses. The extension awaits independent statement review.
+
+# Worst-case NSUBEXP ⊄ nonuniform NC¹ in Lean
 
 [**Read the paper**](paper/paper.pdf) · [LaTeX source](paper/paper.tex) · [Checked proof revision](https://github.com/PeaBrane/nsubexp-nc1-lean/tree/bf0c051b9846a73c44347ded245cbba829d8864d)
 

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --average-case ) ]]; then
+    printf 'Usage: %s [--average-case]\n' "$0" >&2
+    exit 2
+fi
 rev=df1480dcbc971deebbb4a30042a34efba6b6e9e0
 build="$root/.build"
 src="$build/$rev"
@@ -19,7 +23,7 @@ fi
 cd "$src"
 test -f lakefile.base
 cat lakefile.base "$root/extra.toml" > lakefile.toml
-for dir in Blocks Front Shared SumsOfProducts; do
+for dir in Blocks Front Shared SumsOfProducts Jet; do
     if [[ -e "$dir" && ! -L "$dir" ]]; then
         printf 'Unexpected existing source directory %s\n' "$dir" >&2
         exit 1
@@ -34,4 +38,13 @@ if [[ ! -f .mathlib-cache-ready ]]; then
     lake exe cache get
     touch .mathlib-cache-ready
 fi
-bash "$root/scripts/verify.sh"
+if [[ ${1:-} == --average-case ]]; then
+    lake build Jet.Audit Jet.Round4Audit
+    for audit in Jet/Audit.lean Jet/Round4Audit.lean; do
+        output="${audit##*/}.txt"
+        lake env lean --tstack=65536 "$audit" | tee "$output"
+        awk -f "$root/scripts/check-axioms.awk" "$audit" "$output"
+    done
+else
+    bash "$root/scripts/verify.sh"
+fi
