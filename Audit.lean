@@ -1,3 +1,5 @@
+import Front.ReadSlots
+import Front.TableAccess
 import Front.TableAddress
 import Front.DropView
 import Front.LittleTime
@@ -301,3 +303,19 @@ import Front.Integral
 
 #print axioms Front.requestPos_time
 #print axioms Front.request_correct
+
+#check Front.request_correct
+#check Front.readRequests_time
+#print axioms Front.meta_narrow
+#print axioms Front.table_bound_input
+#print axioms Front.meta_fast
+#print axioms Front.tape_fast
+#print axioms Front.tableWidth_ge
+#print axioms Front.Bounded.table_size
+#print axioms Front.readRequests_time
+
+#check Front.readRequests_get
+#check Front.read_positions
+#print axioms Front.readRequests_get
+#print axioms Front.positions_time
+#print axioms Front.read_positions

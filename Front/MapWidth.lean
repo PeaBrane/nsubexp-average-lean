@@ -5,7 +5,7 @@ namespace Front
 open Cslib Cslib.Encoding Turing.MultiTapeTM
 
 /-- A polynomial-time map preserves the width bound on individual entries. -/
-theorem stream_narrow {σ α β : Type} {s : Input → σ} {xs : Input → List α}
+theorem stream_narrow {X σ α β : Type} {widthIn : X → ℕ} {s : X → σ} {xs : X → List α}
     {encS : σ ↪ List Bool} {encA : α ↪ List Bool} {encB : β ↪ List Bool}
     (hs : Narrow widthIn (fun x ↦ (encS (s x)).length))
     (hx : Narrow widthIn (fun x ↦ listMax (fun a ↦ (encA a).length) (xs x)))

@@ -341,3 +341,35 @@ Front.transfer_of_tables {f : Front.TableInput → Bool} (time : Front.TableTime
 'Front.littleBits_time' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.requestPos_time' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.request_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.request_correct {p : ℕ} (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ)
+  (w : List Bool) (wire : Cslib.Circuits.Wire p C.size) (j : Fin (2 ^ SumsOfProducts.blockCount p ^ 2))
+  (i : Fin (SumsOfProducts.blockCount p)) (z : Fin p → ZMod 2) :
+  w.getD (Front.requestPos ((Front.tableInput C off w).1, Front.request wire j i z)) false =
+    Front.unpack C off w wire j i (Front.restrictTo (Front.layoutAt p i) z)
+Front.readRequests_time {xs : Front.TableInput → List Front.Request}
+  (run : Front.FromTable (Cslib.Encoding.encList Front.encRequest) xs)
+  (narrow :
+    Front.Narrow Front.tableWidth fun u => Turing.MultiTapeTM.listMax (fun r => (Front.encRequest r).length) (xs u)) :
+  Front.FromTable (Cslib.Encoding.encList Cslib.Encoding.encBool) fun u => Front.readRequests u (xs u)
+'Front.meta_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.table_bound_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.meta_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.tape_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.tableWidth_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Bounded.table_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.readRequests_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.readRequests_get {p : ℕ} (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (offset : ℕ)
+  (w : List Bool) (xs : List Front.Request) (k : ℕ) (wire : Cslib.Circuits.Wire p C.size)
+  (j : Fin (2 ^ SumsOfProducts.blockCount p ^ 2)) (i : Fin (SumsOfProducts.blockCount p)) (z : Fin p → ZMod 2)
+  (h : xs[k]? = some (Front.request wire j i z)) :
+  (Front.readRequests (Front.tableInput C offset w) xs)[k]? =
+    some (Front.unpack C offset w wire j i (Front.restrictTo (Front.layoutAt p i) z))
+Front.read_positions (f : Front.Metadata × ℕ → Front.Request)
+  (hf :
+    Turing.MultiTapeTM.ComputableInPolyTime f (Cslib.Encoding.encProd Front.encMeta Cslib.Encoding.encNat)
+      Front.encRequest) :
+  Front.FromTable (Cslib.Encoding.encList Cslib.Encoding.encBool) fun u =>
+    Front.readRequests u (List.map (fun i => f (u.1, i)) (Front.positions u))
+'Front.readRequests_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.positions_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.read_positions' depends on axioms: [propext, Classical.choice, Quot.sound]
