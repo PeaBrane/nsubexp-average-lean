@@ -1,0 +1,50 @@
+# NSUBEXP versus nonuniform NC¹ in Lean
+
+**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded implementation of the certificate verifier.
+
+The [proof entry point](Front/Reader.lean) and the [recorded theorem statements](audit/tree.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+
+## Reproduce the check
+
+Run the following command from the repository root with Bash, Git, tar, awk and elan available. Use a machine with enough memory to build CSLib Frontier and mathlib.
+
+```sh
+LEAN_NUM_THREADS=12 ./scripts/check.sh
+```
+
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [tree checkpoint](audit/tree.txt) contains 113 matching reports.
+
+## Remaining obligation
+
+[Front/Reader.lean](Front/Reader.lean) proves `Source.transfer_of_fast`. For one fixed source S, it suffices for every polynomial s to exhibit a deterministic uniform verifier f with two properties.
+
+1. On a binary pair (x,w), a fixed multitape machine computes f in time bounded up to constants by (|w| + certBits(|x|) + 1) times a fixed polynomial in |x| + size(|w|) + 2.
+2. For all sufficiently long x, some string w of the prescribed length is accepted exactly when [S.hasData s x](Front/Exact.lean) holds.
+
+The second property is existential over w on the acceptance side. It allows extra evidence for intermediate calculations. The program may depend on S and s. Only the first input is given to the final nondeterministic machine. [Certificate.lean](Front/Certificate.lean) charges reading that input and constructing the guess length. The bound on the timed verifier is needed only on guesses of that length.
+
+## Verified reductions
+
+[Front/Exact.lean](Front/Exact.lean) defines a typed certificate consisting of a polynomial-size circuit and binary tables, one per checker wire. Soundness holds for all data. Assuming the circuit collapse, there is a single polynomial size limit giving completeness at every sufficiently long input. The language H comes from the [CSLib Frontier binary hierarchy](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0), with a uniform quasilinear succinct decoder. [Blocks/Transfer.lean](Blocks/Transfer.lean) moves the contradiction to one language outside nonuniform NC¹ and inside every root-time class. The definition of Delay.NSUBEXP is in [Blocks/Delay.lean](Blocks/Delay.lean).
+
+[Front/TestData.lean](Front/TestData.lean) checks all integer wire equations and the designated outputs with one sum of squares modulo a power of two big enough to prevent spurious zeros. Each true or false certificate has a rank bound for each residual square.
+
+Let p be the padded address width, K = 2^⌊log₂(p)/64⌋ and L = ⌊p/(2K)⌋. [Slice.lean](Front/Slice.lean) splits off the final K² bits, moving them into the index of the sum of products. [Shape.lean](Front/Shape.lean) partitions the remaining bits into K words of length L and surplus bits. For each row and each fixing of the surplus bits, the modular contribution is a sum of 2^(6K²) products of K functions, each omitting its designated word. These statements include the exact total sum over all fixings and all rows. The index width b = 6K² satisfies L ≥ 2¹⁶ K¹¹ b eventually. The number of output entries per row, including all fixings, is exactly 2^(p−K²). Even polynomially many such tables fit the clock.
+
+These are the input dimensions in [Shiva Kintali's Lemma 5.1](https://shivakintali.github.io/papers/NEXP.pdf#page=20). The proof of the dimension reduction does not supply a uniform procedure to construct the factor tables from a binary string. Verifying that construction, the recursive summation and their combined running time remains necessary.
+
+## Recursive step
+
+[Node.lean](Front/Node.lean) defines a sum of products with a shared set of omitted positions per term. [Decrease.lean](Front/Decrease.lean) proves a single step of [Kintali's recursive argument](https://shivakintali.github.io/papers/NEXP.pdf#page=21) for these data. Pairing two words creates a new word containing both suffixes. A selector determines which copy of each coordinate is used for each suffix. The masks force the same inner index on both sides of the ranked subset convolution. The mixed-selector terms form a third table that must be subtracted. [Common.lean](Front/Common.lean) and [SelectViews.lean](Front/SelectViews.lean) show that the third table retains enough omitted positions. The choice of orientations precedes the choice of outer prefixes.
+
+[Tree.lean](Front/Tree.lean) iterates that argument by induction on the logarithm of the word count. [FullTree.lean](Front/FullTree.lean) applies it to the actual terms of [Shape.lean](Front/Shape.lean), including for an arbitrary purported certificate. Every leaf has just one word and at least as many omitted positions per term as index bits. [NodeCost.lean](Front/NodeCost.lean) proves the numerical factor of five for the proposed child output counts and the inequality 5ᵈ ≤ (2ᵈ)³. [Source.level_fit](Front/FullTree.lean) allows for this factor at all levels in the output budget.
+
+This is a structural existence proof. The tree records a family of identities for every choice of prefix values. The branch does not encode a traversal, a recipe to enumerate the orientations or a machine to check a proposed traversal. The numerical count is a separate arithmetic identity. In particular the tree theorem by itself does not charge the construction of children or the transforms, and is not a time bound for a complete computation. A fast evaluator must operate on the same factor data selected by the encoded input. Merely guessing that unrelated child functions have small presentations would leave a soundness gap.
+
+## Native machine operations
+
+[Fast.lean](Front/Fast.lean), [Scan.lean](Front/Scan.lean), [Gather.lean](Front/Gather.lean), [Zip.lean](Front/Zip.lean) and [MapPoly.lean](Front/MapPoly.lean) prove closure for fixed compositions of timed scans, batched indexed reads, pairing, interval generation and polynomial processing of short records. [ReadBits.lean](Front/ReadBits.lean) connects these to the actual witness tape and the polynomial-time decoder description. Map and zip still require verified local functions and bounds on record widths. A polynomial number of passes requires an additional iteration argument.
+
+## Attribution
+
+The separation target and the recursive table technique are described in [Shiva Kintali’s manuscript](https://shivakintali.github.io/papers/NEXP.pdf). Related work on many-player protocols includes [JetBrains Research Paper 3](https://github.com/jet-complexity/ai-complexity-notes/blob/8467578c10cf03b44f0bcf8422ac368e9c5c219c/papers/03-nof-polynomially-many-players/main.tex#L1508-L1518). The formalization uses CSLib Frontier and portions of Anthropic’s public Lean notes. [Source revisions and notices](upstream/README.md) document those dependencies.

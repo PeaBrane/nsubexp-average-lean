@@ -1,0 +1,19 @@
+
+[[lean_lib]]
+name = "Blocks"
+moreLeanArgs = ["--tstack=65536", "-Dlinter.all=false"]
+
+
+[[lean_lib]]
+name = "SumsOfProducts"
+moreLeanArgs = ["--tstack=65536", "-Dlinter.all=false"]
+
+
+[[lean_lib]]
+name = "Shared"
+moreLeanArgs = ["--tstack=65536", "-Dlinter.all=false"]
+
+
+[[lean_lib]]
+name = "Front"
+moreLeanArgs = ["--tstack=65536", "-Dlinter.all=false"]
