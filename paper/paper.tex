@@ -1,0 +1,377 @@
+\pdfoutput=1
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.misc,calc}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black,bookmarksnumbered=true]{hyperref}
+\usepackage{bookmark}
+\hypersetup{pdftitle={A Lean proof that NSUBEXP escapes nonuniform NC\textonesuperior{}},pdfauthor={Yan Ru Pei},pdfkeywords={circuit lower bounds, nondeterministic time, NC\textonesuperior{}, formal verification, Lean, subset convolution}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\E}{\mathbb E}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\Cov}{\operatorname{Cov}}
+\makeatletter\g@addto@macro\bfseries{\boldmath}\makeatother
+
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+
+\newcommand{\NS}{\mathsf{NSUBEXP}}
+\newcommand{\NE}{\mathsf{NEXP}}
+\newcommand{\NC}{\mathsf{NC}^{1}}
+\newcommand{\NT}{\mathsf{NTIME}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\src}[2]{\href{https://github.com/PeaBrane/nsubexp-nc1-lean/blob/bf0c051b9846a73c44347ded245cbba829d8864d/#1}{#2}}
+\newcommand{\front}[1]{\src{Front/#1.lean}{\texttt{#1}}}
+\newcommand{\blocks}[1]{\src{Blocks/#1.lean}{\texttt{Blocks/#1}}}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\bits}{\{0,1\}}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\setlength{\emergencystretch}{1.5em}
+\title{A Lean proof that \(\NS\) escapes nonuniform \(\NC\)}
+\author{Yan Ru Pei\\[.25em]\small\href{mailto:yanrpei@gmail.com}{\texttt{yanrpei@gmail.com}}}
+\date{December 2026\\[.25em]\small\href{https://doi.org/10.5281/zenodo.25658789}{https://doi.org/10.5281/zenodo.25658789}}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Can one binary language resist every nonuniform \(\NC\) family while admitting nondeterministic algorithms within every root-exponential time bound? We present a Lean formalization of the affirmative answer in Kintali’s Theorem 1.2. The proof first shows that a circuit upper bound for \(\NE\) would give a faster verifier for a binary time-hierarchy language. The verifier checks a sum of squared wire errors. A recursive subset convolution evaluates the sum, and a uniform compiler generates both its arithmetic circuit and the ordered requests to the witness tape. Restricting the compilation to a short part of each block lets one computation serve all assignments to the remaining bits. A delayed padding argument then gives a single language in the full intersection. The final theorem has no hypotheses.
+\end{abstract}
+
+\section{One language, two uniformity questions}\label{sec:intro}
+
+Suppose that for each positive integer \(r\) we can exhibit a language decidable in nondeterministic time \(2^{n^{1/r}}\) that has no logarithmic-depth circuits. The language could change each time we increase \(r\). To separate the intersection of these time classes, we need to choose it once.
+
+\begin{theorem}[Kintali {\cite[Theorem 1.2]{kintali}}, formalized in Lean]\label{thm:main}
+There exists a binary language \(L\) such that
+\[
+ L\ \in\ \NS := \bigcap_{r=1}^{\infty}\NT\big(2^{\floor{n^{1/r}}}\big)
+ \qquad\text{and}\qquad L\ \notin\ \NC
+\]
+where the circuit class is nonuniform.
+\end{theorem}
+
+The declaration \src{Front/Separation.lean}{\texttt{Front.nsubexp\_not\_subset\_nc1}} proves this statement. Section~\ref{sec:delay} explains how to get the quantifiers in this order from one hard language in \(\NE\). Our padding test can wait arbitrarily long for evidence that a length is hard. The test uses only evidence about \emph{shorter} lengths. This leaves the first hard length for each circuit bound available for a restriction argument.
+
+A second uniformity question arises in proving hardness in \(\NE\). We must turn a fast calculation for each input width into one fast machine. The calculation reads many entries of a guessed table in a particular order. Guessing an unchecked order could invalidate the verifier. Computing the order afresh for each small part of the table could exhaust its time budget. Sections~\ref{sec:source}--\ref{sec:compiler} explain how to generate the order and the arithmetic that consumes it together, with compilation cost independent of the number of parts.
+
+\paragraph{Scope and prior work.}
+Kintali~\cite{kintali} gives the separation and the recursive table algorithm on which we rely. We follow his Lemma~5.1 in using two subset tables and a third, recursive correction. His Section~9 lets a depth parameter grow with the clock. Here the hierarchy argument ends at \(\NE\), and a separate padding lemma takes care of the intersection. The proof also uses the shallow-function normal form from Anthropic's Lean notes~\cite{shallow} and the hierarchy, succinct reduction and circuit-witness results of CSLib Frontier~\cite{frontier}. JetBrains Research discusses related many-player protocols~\cite{jet3} and reports a stronger average-case result~\cite[Theorem 1.1]{jet4}. The theorem here concerns worst-case hardness. This article explains the formalization and makes no priority claim.
+
+\section{Delayed padding}\label{sec:delay}
+
+We use binary strings throughout. In the final \src{Shared/Complexity/Definitions/Classes.lean}{time classes}, a deterministic multitape machine verifies a binary witness. At bound \(T\), a member has a witness of length at most \(cT(n)+c\) accepted within that time, and no nonmember has such a witness. The machine and constant may depend on \(r\). The verifier may behave arbitrarily beyond these cutoffs. To recover the bounded-branch convention in~\cite{kintali}, guess a bounded string and stop the simulation at the time cutoff. For each \(\varepsilon>0\), choosing \(1/r<\varepsilon\) absorbs polynomial simulation overhead into \(2^{n^\varepsilon}\). In the other direction a witness can encode the branch choices, again taking a smaller exponent first. We take \(\NE\) to be the union at bounds \(2^{n^a}\) over natural exponents \(a\). In the final \src{Shared/Complexity/Definitions/CircuitClasses.lean}{circuit class}, some constant integer \(c\) suffices at all large lengths \(n\) for size \(n^c\) and depth \(c\floor{\log_2 n}\). The gates compute arbitrary Boolean functions of at most two arguments. Bounded fan-in lets us count gates or wires up to a change of the polynomial bound. Each length may use its own circuit. Logs below are binary.
+
+\begin{lemma}\label{lem:pad}
+If \(H\in\NE\) and \(H\notin\NC\), then some \(L\in\NS\) lies outside \(\NC\).
+\end{lemma}
+
+\begin{proof}
+Call \(m\ge2\) \emph{hard for \(i\)} if no circuit for the length-\(m\) slice of \(H\) has both size at most \(m^{i^2}\) and depth at most \(i^2\floor{\log m}\). There are arbitrarily large such \(m\) for each \(i\), by nonmembership. A machine can report hardness by a finite search. Compute the truth table of \(H\) by enumerating bounded witnesses and running its bounded verifier. Compare the table with the circuits within the two bounds. We impose no efficiency requirement on this reporter.
+
+Write \(R_n(i,j)\) if the machine on \((i,j)\) has reported hardness by step \(n\). For \(m<n\) define
+\begin{align}
+ G(n,m)&\iff \forall i\le n\ \forall j<m,\quad R_n(i,j)\Longrightarrow m^i\le n,\label{eq:guard}\\
+ L&=\{x1\,0^{n-m-1}:m=\abs{x}<n,\ G(n,m),\ x\in H\}.\notag
+\end{align}
+The final one in a padded word identifies the delimiter. The guard takes polynomial time in \(n\), since it simulates at most \((n+1)n\) computations for \(n\) steps and can cap powers at \(n+1\).
+
+\emph{Every root bound.} Fix \(i\), a hard length \(j\) for \(i\) and its reporting time \(t\). Once \(n\ge\max(i,t,j^i)\), any passing payload has \(m^i\le n\). For \(m\le j\) this follows from the threshold itself. Otherwise the report appears in~\eqref{eq:guard}. This reasoning gives a threshold for every fixed \(i\) without having to compute thresholds in the verifier.
+
+The padded verifier checks both the original witness length and the original acceptance deadline for \(H\), even when the padded clock allows more time (\blocks{CheckLogic}). Parsing, testing the guard and verifying the payload give a time and witness bound \((n+2^{m^a}+2)^b\) for fixed positive integers \(a,b\), after increasing them if necessary. For each \(r\), take \(i=2ar\). Eventually \(m^a\le n^{1/(2r)}\) on passing payloads. The logarithm of the bound is then \(O(\log n+n^{1/(2r)})\), eventually below \(\floor{n^{1/r}}\). A constant covers the remaining lengths.
+
+\emph{Enough hard slices.} Suppose \(L\) has circuit exponent \(c\) starting at length \(N\). Take \(k=N+2c+2\) and the \emph{first} \(m\) hard for \(k\). Set \(n=m^k\), so \(n\ge N\). The guard passes. Indeed \(i\le k\) gives \(m^i\le n\), while a report with \(i>k\) at \(j<m\) would imply that \(j\) was already hard for \(k\). This uses the strict inequality \(j<m\) in~\eqref{eq:guard}. We need no report yet about \(m\) itself.
+
+Fixing the suffix of the length-\(n\) circuit to \(1\,0^{n-m-1}\) yields a circuit for \(H\) on \(m\) bits. The size fits \(m^{k^2}\), since \(n^c=m^{kc}\) and there is slack for constants. The depth fits \(k^2\floor{\log m}\) since \(\floor{k\log m}\le 2k\floor{\log m}\) and \(2c\le k\). This contradicts the choice of \(m\).
+\end{proof}
+
+The finite reporter, time bound and restriction appear in \blocks{Report}, \blocks{Verify} and \blocks{Wire}. The argument about the first slice is \blocks{Guard}. Together they prove \texttt{Delay.nsubexp\_of\_nexp} in \blocks{Transfer}.
+
+\section{What a faster verifier would contradict}\label{sec:source}
+
+It remains to rule out \(\NE\subseteq\NC\). Assume this containment. We use two libraries with different machine and circuit definitions. The \front{Transfer} module proves the direction of comparison needed here. A simulation sends binary Frontier \(\NE\) languages into the time class of Section~\ref{sec:delay}. On the circuit side, bounded fan-in gates can be expanded into constant-depth Boolean circuits, with finite exceptions absorbed into the bounds. Thus the assumed containment implies Frontier's version of the containment. From now through the contradiction we work in that model.
+
+\subsection{A time gap and a succinct formula}
+
+The \front{Source} module combines the following results from CSLib Frontier~\cite{frontier}.
+
+\begin{enumerate}
+\item For a fixed \(e\) there is a binary language \(A\in\NT(2^n)\) that disagrees at arbitrarily large input lengths with every language in
+\(\NT(\floor{2^n/(n+1)^{e+1}})\).
+\item From \(x\) of length \(n\) a polynomial-time procedure constructs a circuit \(D_x\) describing a 3-CNF formula. A clause address yields three variable addresses and signs. The formula is satisfiable exactly when \(x\in A\). Both kinds of address have length at most
+\[
+ p=n+c\floor{\log(n+2)}
+\]
+for a fixed \(c\).
+\item Under the assumed containment, every satisfiable instance in this family has a satisfying assignment computed by a circuit \(W\) of size at most \(s(n)\), for one polynomial \(s\). The witness theorem also bounds depth. The verifier only needs the size bound.
+\end{enumerate}
+
+Guess \(W\) and construct a one-output circuit \(C\) on \(p\) bits. It ignores the extra address bits, decodes a clause and evaluates \(W\) on its three variables. It outputs one if the clause fails. Thus a correct guess gives a circuit that vanishes everywhere. Its size is \(\abs{D_x}+3\abs W+17\) in the library's gate count (\front{Decoder}). The remaining challenge is to verify this universal condition. Simply running through the addresses already costs \(2^p\).
+
+\subsection{A common bound for all wire functions}
+
+Let
+\[
+ K=2^{\floor{(\log p)/64}},\qquad
+ \ell=\floor{p/(2K)},\qquad U=2^{K^2}.
+\]
+Take \(K\) pairwise disjoint blocks \(B_i\) of length \(\ell\) in the first \(K\ell\) coordinates. For large \(p\) the following identity is available simultaneously for all true wire functions of all the checkers within the size bound. For wire \(v\) and address \(z\),
+\begin{equation}\label{eq:wire}
+ T_v(z)=\sum_{j=1}^{U}\prod_{i=1}^{K}t_{vji}(z|_{\overline{B_i}}),\qquad t_{vji}\in\{0,1\}\ \text{pointwise}.
+\end{equation}
+Here \(T_v\) is integer valued. For the correct tables it equals the Boolean value of wire \(v\).
+
+There are two issues in obtaining~\eqref{eq:wire}. First, a bound for a fixed language might give a different threshold for each family of wires. In \front{Uniform}, choose at each width a function of largest minimum depth among functions of the allowed size, increasing the budget by one to ensure nonemptiness. These functions form one language in \(\mathsf{P/poly}\). Under the containment, circuit evaluation belongs to \(\NC\), so by hardwiring descriptions the entire class \(\mathsf{P/poly}\) lies in \(\NC\). Applying this to the chosen language bounds every function in the original budget by one depth coefficient. In particular, we can use any wire as the output.
+
+Second, the factors must ignore the \emph{prescribed} blocks. We use the normal form for shallow functions from~\cite{shallow}, with the layering and parameter bounds of \blocks{Main}. At the chosen scale, the form gives disjoint products through common linear views on \(2p\) bits. The views are fixed before the function is chosen and each has output dimension at most \(p\). To make view \(i\) miss block \(B_i\), choose the encoding column for each coordinate of \(B_i\) in that view's kernel. Coordinates outside the blocks are unrestricted. Each allowed subspace has dimension at least \(p\), so the \(p\) columns can be chosen successively outside the span of the preceding ones. This gives an injective linear encoder \(E\) and a linear left inverse \(D\) (\blocks{Columns}). Apply the normal form to the layered function precomposed with \(D\), then evaluate on \(Ez\).
+
+At most one product in the disjoint sum is nonzero at any address. This lets us lift the identity from binary arithmetic to the integers without cancellation (\front{Integral}). Zero products fill any unused places. The proof of \front{Wires} puts the length threshold before the choices of circuit and wire.
+
+\section{Verifying all addresses at once}\label{sec:residue}
+
+The witness tape begins with the bounded circuit code, followed by the bits of~\eqref{eq:wire} ordered by wire, term, block and visible assignment. Even an incorrect guess determines integers \(0\le T_v(z)\le U\). We do not assume disjointness when checking the tape.
+
+\paragraph{A zero test with no false zeros.}
+Use one row per input, gate and designated output. The input residual is \(T_v(z)-z_v\), and an output residual is its wire value. At a gate let \(y\) be the claimed output and \(a,b\) the claimed arguments. Examples of residuals are
+\[
+ e_{\mathrm{AND}}=y-ab,\qquad e_{\mathrm{OR}}=y-a-b+ab,\qquad e_{\mathrm{NOT}}=y-1+a.
+\]
+Write \(h\) for the row count and \(e_r(z)\) for a row residual. The test is
+\begin{equation}\label{eq:zero}
+ \sum_{z\in\bits^p}\sum_{r=1}^h e_r(z)^2=0
+ \pmod{2^{p+h+4K^2+4}}.
+\end{equation}
+Each residual has magnitude at most \(4U^2\). Thus the nonnegative integer on the left is at most \(2^p h(4U^2)^2\), strictly below the modulus since \(h<2^h\). A zero residue forces every equation to hold over the integers. Induction in gate order now identifies the purported values with the true trace, starting at the input equations. The output equations say \(C\) vanishes. Conversely, the true tables of a satisfying witness make every residual zero.
+
+The use of a power of two gives fixed-width arithmetic throughout. This argument covers arbitrary table bits. The code decoder also handles malformed circuits, using a constantly true checker in the failure case. Such a checker cannot pass~\eqref{eq:zero}. See \front{TestData}, \front{CertificateCode} and \front{Tape}.
+
+\paragraph{Moving bits into the term index.}
+Sum the final \(K^2\) address bits inside each row, leaving \(2^{p-K^2}\) output points per row. These suffix bits are outside the blocks at sufficiently large widths. Each residual is a sum of four signed monomials with two atoms apiece, using constants and zero terms where needed. Squaring selects two monomials. Expanding four wire values by~\eqref{eq:wire} costs at most four indices of \(K^2\) bits each. A constant or a coordinate uses just one active index, with zero contributions elsewhere. The suffix and the monomial choices bring the term index to
+\[
+ a=K^2+4K^2+4=5K^2+4\le 6K^2
+\]
+for \(K\ge2\). Collect factors with the same omitted block. Assign each input coordinate to a factor whose block misses it, and place the sign in one factor. Fixing the remaining bits outside the blocks leaves a table of the form
+\begin{equation}\label{eq:node}
+ f(x)=\sum_{j=1}^{2^a}\prod_{i=1}^{K}g_{ji}(x),\qquad
+ x=(x_1,\ldots,x_K),\quad x_i\in\bits^\ell,
+\end{equation}
+where \(g_{ji}\) ignores \(x_i\). Each factor needs at most four table queries and takes value \(0,1\) or \(-1\) before reduction modulo the power of two (\front{ChunkFactor}, \front{FactorReads}).
+
+Expanding~\eqref{eq:node} separately at each point would cost an extra factor \(2^a\). That factor is larger than the saving \(2^{K^2}\) we just obtained. The next step computes all the points together.
+
+\section{The recursive table calculation}\label{sec:recursion}
+
+We give the recursion of Kintali~\cite[Lemma 5.1]{kintali} in the form used by the compiler. Work over a commutative ring. At a node with \(m\) words of \(b\) bits each, generalize~\eqref{eq:node} as follows. For each of the \(2^a\) terms \(j\) there is a set \(U_j\) of at least \(s\) positions such that factor \(i\) ignores those positions in word \(i\). The set may vary with \(j\), but is shared by all factors of that term. The invariant is
+\begin{equation}\label{eq:room}
+ s\ \ge\ 2^{14}m^{11}a,\qquad a\ge 1,\qquad m\text{ a power of two}.
+\end{equation}
+At the root every position of the designated word is omitted. We will shorten the words in Section~\ref{sec:compiler}, retaining enough positions for~\eqref{eq:room}.
+
+\subsection{The one-word case}
+
+Identify a bit string with its set of ones. For a function \(g\) of one word use the differences
+\[
+ \widehat g(S)=\sum_{T\subseteq S}(-1)^{\abs S-\abs T}g(T).
+\]
+If \(S\) contains an ignored position, pairing subsets with and without that position gives zero. For term \(j\) we therefore need only the \(2^{b-\abs{U_j}}\) entries avoiding \(U_j\). Their total over all terms is at most \(2^a2^{b-s}\le 2^b\). Compute the differences on each visible cube, add coefficients with equal \(S\), then invert once by taking subset sums. A difference pass subtracts the entry with one coordinate removed from each entry containing it. Each coordinate is visited once. Replacing subtraction by addition and reversing the passes inverts the operation. This proves the leaf calculation with only a polynomial factor in \(b\) beyond the output size (\front{LeafSupport}, \front{LeafCompiler}).
+
+\subsection{Pairing and separating the indices}
+
+Suppose \(m=2t\). Split off \(q=128(a+1)-1\) prefix bits from each word. Fix all prefixes except one. Its \(2^q\) values label a family \(\mathcal S\) of distinct subsets, called selectors, of a set \(\Omega\) of size \(q+1\). Choose a mask \(W_j\subseteq\Omega\) for each term such that
+\begin{equation}\label{eq:masks}
+ C\cap(W_k\setminus W_j)\ne\varnothing
+ \quad\text{for }C\in\mathcal S,\quad j\ne k.
+\end{equation}
+We describe these choices below. Pair the words, storing each pair of suffixes in one word of length \(2(b-q)\). For each selector, an orientation bit at each suffix coordinate chooses which of the two stored bits goes to the left member of every pair. The other bit goes to the right. At fixed selector this decoding is a bijection on suffixes.
+
+For a fixed tuple of paired words, let \(F_j(C)\) and \(G_j(C)\) be the products of the left and right factors after decoding with \(C\). We want \(\sum_j F_j(C)G_j(C)\) for all \(C\). Form two subset tables
+\[
+ P(A)=\sum_{\substack{j\le 2^a,\,D\in\mathcal S\\D\cap W_j=A}}F_j(D),
+ \qquad
+ Q(B)=\sum_{\substack{k\le 2^a,\,E\in\mathcal S\\E\setminus W_k=B}}G_k(E),
+\]
+where \(j,k\) range over the term indices. In the subset convolution
+\[
+ (P*Q)(C)=\sum_{A\sqcup B=C}P(A)Q(B),
+\]
+a contribution with \(j\ne k\) cannot occur. Indeed, an element of \(C\cap(W_k\setminus W_j)\) could belong to neither \(A\) nor \(B\). For \(j=k\) we must have \(A=C\cap W_j\) and \(B=C\setminus W_j\). If also \(D=E\), their union forces \(D=E=C\). The unwanted terms therefore sum to exactly
+\begin{equation}\label{eq:correction}
+ J(C)=\sum_j
+ \sum_{\substack{D,E\in\mathcal S,\ D\ne E\\
+ D\cap W_j=C\cap W_j\\ E\setminus W_j=C\setminus W_j}}
+ F_j(D)G_j(E).
+\end{equation}
+Subtracting \(J(C)\) recovers the parent value. The masks force equality of the \emph{term indices}. The correction enforces equality of the \emph{selectors}. These are distinct tests (\front{PairRank}).
+
+To compute the convolution, use ranked subset sums~\cite{rank}. For \(P_i(T)=\sum_{A\subseteq T,\,\abs A=i}P(A)\), and analogously for \(Q_i\), the expression is
+\[
+ \sum_{T\subseteq C}(-1)^{\abs C-\abs T}
+ \sum_{i=0}^{\abs C} P_i(T)Q_{\abs C-i}(T).
+\]
+Inclusion--exclusion forces the union to be \(C\), and the total rank forces disjointness. The coordinate passes from the leaf calculation evaluate all these subset sums and inverses in \(2^{q+1}\poly(q+1)\) ring operations.
+
+\subsection{Why the correction can recurse}
+
+Both side tables have term exponent \(a+q\). The correction has exponent \(a+2q\), counting even rejected triples as zero. A side factor still omits at least \(s-q\) suffix positions, in the copies selected by its orientation. A correction factor multiplies a left factor for \(D\) with a right factor for \(E\). At positions where their orientation bits \emph{differ}, both factors omit the same copy. This explains why the restriction \(D\ne E\) in~\eqref{eq:correction} is useful.
+
+Here are the finite choices made in \front{RouteSpec}. For masks, greedily retain binary words of length \(64(a+1)\) at pairwise distance greater than a quarter of their length. Use one of two copies of each coordinate according to its bit. This gives masks on \(\Omega\) whose directed differences have at least \(16(a+1)\) elements. The fraction of subsets missing any directed difference is at most \(2^{2a-16(a+1)}<1/2\). Keep the first \(2^q\) admissible subsets.
+
+For orientations, scan suffix words and require pairwise distance greater than a quarter on \emph{each} remaining omission set. A ball of radius \(\floor{u/4}\) on \(u\) positions occupies at most \(2^{-u/8}\) of the cube. For example, weighting a string of weight \(v\) by \(3^{-v}\) bounds the ball size by \(3^{u/4}(1+1/3)^u\). The same estimate supplies the mask words above. Here \(s-q\ge8(a+q)\), so fewer than \(2^q\) selected orientations, each tested on \(2^a\) sets, cannot exclude the entire cube. The selected orientations work for every fixing of the prefixes.
+
+Thus all three children retain at least \(\floor{(s-q)/4}\) omissions. For equal selectors the rejected correction term is zero and can omit everything. The numerical step in \front{Bounds} is
+\[
+ \floor{(s-q)/4}\ \ge\ 2^{14}t^{11}(a+2q).
+\]
+It follows from~\eqref{eq:room}, \(m=2t\) and \(q\le255a\). This reestablishes~\eqref{eq:room} at half the word count.
+
+\paragraph{Accounting for all outputs.}
+Each of the \(2^{(m-1)q}\) prefix groups uses two complete subset tables and one selector table for each paired suffix tuple. Relative to \(M=2^{mb}\) parent points, the number of child points is
+\[
+ 2^{(m-1)q}\big(2\cdot2^{q+1}+2^q\big)\,2^{t\cdot2(b-q)}=5M.
+\]
+There are \(\log K\) levels, and \(5^{\log K}\le K^3\). At a leaf the number of visible inputs is at most its number of outputs. Tracing one such input back to the root introduces at most two factors per level, hence at most \(K\) original factors. This bounds the number of factor records by \(K^4\) times the number of root points (\front{ChunkReads}). It remains to generate them and use their replies within the clock.
+
+\section{A uniform compiler and a bounded verifier}\label{sec:compiler}
+
+A polynomial in the number of table entries is too expensive if we pay it on the entire table. The proof separates preprocessing on a small table from work repeated across all the data.
+
+\subsection{A short part of each block}
+
+Retain only the first \(b_0=2^{16}K^{11}(6K^2)\) coordinates of each block for the recursion. For large \(p\) we have \(b_0\le\ell\), because \(K\le p^{1/64}\) and \(K b_0=O(p^{14/64})\). The root satisfies~\eqref{eq:room}. Put
+\[
+ D=K b_0,\qquad F=2^{p-K^2-D}.
+\]
+Fix all remaining coordinates except the suffix already included in the term index. Each of the \(F\) fixings gives a table on \(D\) bits. The same omissions work for all fixings, all rows and all guesses. The original witness still stores tables omitting \emph{full} blocks of length \(\ell\).
+
+The product \(F2^D\) is exactly \(2^{p-K^2}\). Moreover \(D=o(p)\), so for each fixed \(d\),
+\[
+ (2^D)^d\ \le\ 2^{p-K^2}
+\]
+eventually. We can afford to generate an index list of length \(2^D\) and spend polynomial time in its length a constant number of times per run. Paying even a quadratic cost in \(2^D\) separately for each fixing would instead yield \(2^{p-K^2+D}\). These two bounds explain the choice in \front{SmallCore}.
+
+\subsection{Producing two lists in a common order}
+
+The generator receives the width in unary and the short-table index list. It produces a list of symbolic factor requests grouped into products, and a layered arithmetic circuit whose inputs are those products in exactly that order. Both can be built before seeing the values of the factors. The time proof allows the two projections of this common program to run separately.
+
+At a leaf, enumerate the pairs of term and visible subset used in the difference calculation. This enumeration specifies the input order. The circuit takes \(b\) layers for differences, \(b+1\) for grouping and summing, and \(b\) for inversion. At a split, generate the masks, selectors and orientations by the finite scans in Section~\ref{sec:recursion}. All prefix groups and target subsets use the same child descriptions. In particular, a term rejected by a mask keeps its place, with value zero. The child omission lists can therefore be computed before the masks are applied to particular values.
+
+A merge has two jobs. On the arithmetic side, it copies or permutes the three child outputs into the order required by the ranked convolution, then runs the combining layers. On the request side, it translates each child read into one parent read, two parent reads for a correction product, or a masked product. Following the same child order in both jobs proves correctness for arbitrary inputs by induction. See \front{JoinSpec}, \front{RawFork} and \front{ResultRules}.
+
+For \(M\) output points at a node, the combining circuit takes \(5M\) inputs and uses at most \(12M\) wires in a layer. Its depth is at most \((q+2)^2(2q+5)+4\), using the \(q+1\) elements of the selector universe (\front{CombineSpec}, \front{RankCircuit}). At remaining height \(d\) the whole circuit has width at most \(12\cdot5^d M\). Its depth is polynomial in \(p\), since the depth recurrence adds the three child depths and polynomial overhead, and \(3^{\log K}\le K^2\). The program generating the circuit visits one node for each branch path. A stack of visits and merges takes at most \(2K^2\) transitions. Encoded size limits bound pushes even for malformed input. The size proofs ensure that these limits preserve every required intermediate result on valid widths (\front{TreeBudget}, \front{VisitClock}, \front{VisitRoot}).
+
+\subsection{Charging the tape operations}
+
+A symbolic request identifies a term, a factor and the short coordinates. Substituting the row and fixing supplies the actual addresses. Pad each product to \(K\) slots. For \(u<F\), slot \(i<K\), key \(k<v\) among \(v\) products in a short table, and row \(r\), all numbered from zero, the offset is
+\[
+ ((rv+k)K+i)F+u.
+\]
+The fixing varies fastest. The verifier batches the four queries per slot, then combines the retrieved bits with constants, signs and input coordinates. The batched read theorem charges access to the witness tape, including address generation. Missing bits read as zero. A padded first slot contributes zero, other padded slots one. Since active products are nonempty, this convention zeros precisely the masked products without changing any active product.
+
+Multiply at separations \(F,2F,4F,\ldots\) and keep the first slot of each completed product. The resulting address is \((rv+k)F+u\). The same low bits now select a fixing throughout the arithmetic circuit. Each layer evaluates all rows and fixings by batched indexed reads and local operations on bounded-width words. Finally, addition passes combine the outputs and the machine compares the residue with zero. The proofs in \front{Stride}, \front{LaneProgram} and \front{SumTransfer} cover both the ordering and the time spent on these passes.
+
+To state the resulting cost, let \(w\) be the binary tape and let \(B\) be the length of the encoded metadata plus the bit length of \(\abs w\) plus two. The metadata include the unary width, the offset of the tables and the circuit description. The deterministic table test runs in time
+\begin{equation}\label{eq:cost}
+ \big(\abs w+2^{p-K^2}+1\big)\poly(B).
+\end{equation}
+Indeed the number of slots per row is at most \(K^4F2^D\), with polynomial record width. The circuit has polynomial depth and width at most \(2^D\poly(p)\) before replication. The timed operations in \front{Gather} and \front{Passes} bound each batch and its intermediate lists. Guards check sizes before expanding a proposed plan. This gives the clock on all encoded inputs, and the correctness statement on valid widths for arbitrary tapes. The specification is in \front{TableTransfer}.
+
+\subsection{Closing the hierarchy argument}
+
+Write \(\lambda(n)\) for the binary length of \(n+1\). The verifier guesses exactly
+\(T(n)=2^{\max(0,n-\lambda(n)^2)}\) bits. The circuit prefix has polynomial length. Each wire needs \(UK2^{p-\ell}\) bits, and there are polynomially many wires. This fits the guess for large \(n\), since \(\ell\) dominates \(K^2+\lambda(n)^2+O(\log n)\). Unused trailing bits can be filled with zeros. Also \(K^2=\Theta(p^{1/32})\) dominates \(\lambda(n)^2+O(\log n)\). Thus \(2^{p-K^2}\le T(n)\) eventually. With this guess length \(B\) is polynomial in \(n\), so~\eqref{eq:cost} and construction of the checker together take time at most \((T(n)+1)(n+2)^d\) for a fixed \(d\).
+
+For every fixed \(d,e\), this last expression is eventually at most \(2^n/(n+1)^{e+1}\), since \(\lambda(n)^2\) dominates every fixed multiple of \(\log(n+2)\). The formal short-verifier result in \front{Certificate} includes the construction of the guess length. Soundness of~\eqref{eq:zero} and completeness under the assumed containment imply agreement with \(A\) at all sufficiently large lengths. This contradicts the hierarchy disagreement of Section~\ref{sec:source}. Hence some \(H\in\NE\) lies outside \(\NC\). Lemma~\ref{lem:pad} now proves Theorem~\ref{thm:main}.
+
+\section{Checking the formal result}\label{sec:check}
+
+The formal source~\cite{lean} fixes the versions of the dependencies. File links in this paper point to the proof revision. In that revision the final statement is
+\begin{quote}\small
+\texttt{theorem nsubexp\_not\_subset\_nc1} \(\colon\)\\
+\hspace*{1em}\(\exists\) \texttt{L} \(\in\) \texttt{Delay.NSUBEXP}, \texttt{L} \(\notin\) \texttt{\_root\_.Complexity.NC 1}
+\end{quote}
+Run \texttt{./scripts/check.sh} from the repository root with elan available. The script fetches the pinned Frontier revision, uses its Lake manifest and Lean 4.38.0-rc2 toolchain, and builds the modules imported by \src{Audit.lean}{\texttt{Audit.lean}}. That file uses the theorem at the displayed type without supplying hypotheses. The \src{audit/separation.txt}{recorded run} contains 926 axiom reports. The final declaration depends only on \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The check concerns the Lean declarations and their dependencies. The correspondence of the formal definitions with the intended complexity classes remains a matter for readers to inspect.
+
+\clearpage
+\paragraph{Reading the dependencies.}
+The final file supplies a concrete traversal to a sequence of conditional reductions. To trace which assumptions disappear at each step, the following files are useful starting points.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{.30\linewidth}p{.65\linewidth}@{}}
+\hline
+\textbf{Source file} & \textbf{Question to check}\\ \hline
+\blocks{Transfer} & Is the language chosen before the root exponent?\\
+\front{Transfer} & In which direction do the two machine models compare?\\
+\front{Exact} & Which direction of the certificate equivalence uses the hypothesized containment?\\
+\front{TableTransfer} & On which inputs does the time requirement apply?\\
+\front{CoreReads} & How are all the discarded coordinates restored in the sum?\\
+\front{CompilerTransfer} & What ties the request order to the arithmetic inputs?\\
+\front{VisitRoot} & Which local properties suffice at the root?\\
+\front{Separation} & Which programs and bounds discharge those properties?\\ \hline
+\end{tabular}
+\end{center}
+
+\par\begin{samepage}\paragraph{Provenance.}
+The \src{upstream/README.md}{source notices} identify the imported Lean modules, their upstream revisions and the local port. OpenAI Codex agents worked in parallel on the proof, implementation and review, and drafted this exposition. Lean checked the formal proof. This preprint has not undergone peer review.\par\end{samepage}
+
+\begin{thebibliography}{9}
+\bibitem{rank}
+A. Bj\"orklund, T. Husfeldt, P. Kaski and M. Koivisto.
+\emph{Fourier meets M\"obius: Fast subset convolution}.
+STOC, 2007, pp.~67--74.
+\href{https://doi.org/10.1145/1250790.1250801}{doi:10.1145/1250790.1250801}.
+\href{https://arxiv.org/abs/cs/0611101}{arXiv:cs/0611101}.
+
+\bibitem{shallow}
+Claude, Anthropic.
+\href{https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000161-shallow-functions-sums-of-products}{\emph{Every shallow function is a short sum of products}}.
+Note 000161, 2026. Lean sources at revision \texttt{a9d52cd52f43}.
+
+\bibitem{frontier}
+CSLib community.
+\href{https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0}{\emph{CSLib Frontier}}.
+Lean library, 2026. Revision \texttt{df1480dcbc97}.
+
+\bibitem{jet3}
+JetBrains Research.
+\href{https://github.com/jet-complexity/ai-complexity-notes/tree/8467578c10cf03b44f0bcf8422ac368e9c5c219c/papers/03-nof-polynomially-many-players}{\emph{Number-on-the-Forehead Lower Bounds in \(\mathsf{E}^{\mathsf{NP}}\) for Polynomially Many Players}}.
+AI Complexity Notes, Paper 3, December 25, 2026.
+
+\bibitem{jet4}
+JetBrains Research.
+\href{https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1}{\emph{Subexponential Nondeterministic Time Is Average-Case Hard for \(\NC\)}}.
+AI Complexity Notes, Paper 4, December 25, 2026.
+\href{https://hexagonmath.org/2612.07902v1}{Hexagon 2612.07902v1}.
+
+\bibitem{kintali}
+S. Kintali.
+\href{https://shivakintali.github.io/papers/NEXP.pdf}{\emph{\(\NE\not\subseteq\mathsf{TC}^{0}_{\mathrm{nu}}\), \(\NS\not\subseteq\mathsf{NC}^{1}_{\mathrm{nu}}\)}}.
+Manuscript, December 25, 2026. Theorem~1.2 and Lemma~5.1.
+
+\bibitem{lean}
+Y. R. Pei.
+\href{https://github.com/PeaBrane/nsubexp-nc1-lean/tree/bf0c051b9846a73c44347ded245cbba829d8864d}{\emph{\(\NS\not\subseteq\) nonuniform \(\NC\) in Lean}}.
+Formal proof and audit transcript, 2026. Revision \texttt{bf0c051b9846}.
+
+\end{thebibliography}
+\end{document}

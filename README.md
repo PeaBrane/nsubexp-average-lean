@@ -1,5 +1,9 @@
 # NSUBEXP ⊄ nonuniform NC¹ in Lean
 
+[**Read the paper**](paper/paper.pdf) · [LaTeX source](paper/paper.tex) · [Checked proof revision](https://github.com/PeaBrane/nsubexp-nc1-lean/tree/bf0c051b9846a73c44347ded245cbba829d8864d)
+
+The paper explains the delayed padding argument, the recursive subset convolution and the running time of the multitape verifier. Its file links point to the checked revision. To rebuild the PDF, run `latexmk -cd -pdf paper/paper.tex` from the repository root.
+
 [**Theorem**](Front/Separation.lean). There exists one binary language L outside nonuniform NC¹ such that for every positive integer r, L belongs to NTIME(2^⌊n^(1/r)⌋).
 
 ```lean
