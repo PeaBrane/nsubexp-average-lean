@@ -1,3 +1,6 @@
+import Front.VisitRoot
+import Front.NodeLeaf
+import Front.RowCodeSize
 import Front.RouteSpec
 import Front.RouteTime
 import Front.FiniteCompiler
@@ -1088,3 +1091,67 @@ import Front.Integral
 #print axioms Front.buildOrientations_spec
 #print axioms Front.buildRoute_time
 #print axioms Front.buildRoute_spec
+
+#check Front.splitNode_spec
+#check Front.splitNode_time
+#check Front.nodeLeaf_rows
+#print Front.Traversal.Rules
+#print Front.OutputBound
+#check Front.Traversal.run_time
+#check Front.Traversal.eval_sound
+#check Front.Traversal.root_sound
+#check Front.transfer_of_traversal
+#print axioms Front.childIndex_val
+#print axioms Front.childIndex_shift
+#print axioms Front.childIndex_test
+#print axioms Front.serial_coords
+#print axioms Front.taggedViews_serial
+#print axioms Front.suffixEntry_spec
+#print axioms Front.sideEntry_time
+#print axioms Front.jointEntry_time
+#print axioms Front.suffixTable_time
+#print axioms Front.taggedViews_time
+#print axioms Front.ordered_univ
+#print axioms Front.sideEntry_spec
+#print axioms Front.sideEntry_full
+#print axioms Front.jointEntry_spec
+#print axioms Front.sideTable_time
+#print axioms Front.jointTable_time
+#print axioms Front.serial_cast
+#print axioms Front.serial_map
+#print axioms Front.suffixTable_spec
+#print axioms Front.suffixLabels_eq
+#print axioms Front.Routing.Generated.side
+#print axioms Front.Routing.Generated.joint
+#print axioms Front.splitNode_time
+#print axioms Front.splitNode_spec
+#print axioms Front.root_room
+#print axioms Front.rootNode_spec
+#print axioms Front.nodeLeaf_spec
+#print axioms Front.nodeLeaf_rows
+#print axioms Front.pairAt_val
+#print axioms Front.cutAt_right
+#print axioms Front.cutAt_left
+#print axioms Front.nodeInput_cast
+#print axioms Front.rootNode_time
+#print axioms Front.nodeLeaf_time
+#print axioms Front.nodeDepth_time
+#print axioms Front.Traversal.finish_time
+#print axioms Front.Traversal.visitCount_time
+#print axioms Front.pushIfFits_time
+#print axioms Front.Traversal.enter_time
+#print axioms Front.Traversal.visit_size
+#print axioms Front.Traversal.steps_bound
+#print axioms Front.Traversal.within_enter
+#print axioms Front.Traversal.visit_run
+#print axioms Front.Traversal.step_time
+#print axioms Front.Traversal.run_eq
+#print axioms Front.Traversal.run_time
+#print axioms Front.visitLimit_time
+#print axioms Front.visitLimit_bound
+#print axioms Front.rowCode_bound
+#print axioms Front.node_size
+#print axioms Front.valid_split
+#print axioms Front.Traversal.eval_sound
+#print axioms Front.Traversal.root_sound
+#print axioms Front.transfer_of_traversal
