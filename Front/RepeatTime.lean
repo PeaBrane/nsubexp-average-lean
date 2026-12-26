@@ -21,7 +21,7 @@ private theorem moveRow_time :
   unfold encRowLayer at layer
   exact ComputableInPolyTime.mapWith moveGate_time (binary_mul' row layer.fst') layer.snd'
 
-private theorem repeatLayer_time :
+theorem repeatLayer_time :
     ComputableInPolyTime (fun z : ℕ × RowLayer ↦ repeatLayer z.1 z.2)
       (encProd encUnary encRowLayer) (encList encLaneGate) :=
   flatMapWith moveRow_time (snd encUnary encRowLayer)

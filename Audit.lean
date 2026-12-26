@@ -1,3 +1,4 @@
+import Front.CombineSpec
 import Front.LeafCompiler
 import Front.CompilerTransfer
 import Front.RowTransfer
@@ -871,3 +872,91 @@ import Front.Integral
 #print axioms Front.validWidth_time
 #print axioms Front.onValid_time
 #print axioms Front.transfer_of_compiler
+
+#print Front.rankDepth
+#check Front.rankCharge_sum
+#check Front.rankSequence_value
+#check Front.rankRows_eval
+#check Front.buildRanks_time
+#check Front.buildRanks_spec
+#check Front.packRanks_time
+#check Front.packRanks_spec
+#check Front.Wired.repeated_eval
+#print Front.Routing.mergeTables
+#print Front.Routing.combineRead
+#check Front.combineRows_time
+#check Front.Routing.combine_spec
+#check Front.transfer_of_compiler
+#print axioms Front.rankPart_sum
+#print axioms Front.rankCharge_sum
+#print axioms Front.pairGates_length
+#print axioms Front.sweepFile_append
+#print axioms Front.sweepFile_keep
+#print axioms Front.sweepFile_left
+#print axioms Front.sweepFile_right
+#print axioms Front.pairProduct_value
+#print axioms Front.pairProduct_keep
+#print axioms Front.applyPair_eq
+#print axioms Front.applyPair_total
+#print axioms Front.applyPair_keep
+#print axioms Front.allPairs_total
+#print axioms Front.allPairs_keep
+#print axioms Front.rankSequence_eval
+#print axioms Front.rankSequence_value
+#print axioms Front.rankRows_eval
+#print axioms Front.bankOrder_index
+#print axioms Front.rankKeys_serial
+#print axioms Front.rankKeys_time
+#print axioms Front.rankPairs_time
+#print axioms Front.slotLabel_injective
+#print axioms Front.labelSet_length
+#print axioms Front.init_label
+#print axioms Front.accumulate_label
+#print axioms Front.sweep_label
+#print axioms Front.multiply_label
+#print axioms Front.rankPairs_length
+#print axioms Front.rankSequence_length
+#print axioms Front.rankRows_length
+#print axioms Front.rankRows_wired
+#print axioms Front.rankRows_width
+#print axioms Front.rankInit_time
+#print axioms Front.rankAccumulate_time
+#print axioms Front.rankMultiply_time
+#print axioms Front.resetRank_time
+#print axioms Front.finishRank_time
+#print axioms Front.sweepKey_time
+#print axioms Front.pairProgram_eq
+#print axioms Front.rankProgram_eq
+#print axioms Front.pairProgram_time
+#print axioms Front.rankProgram_time
+#print axioms Front.buildRanks_time
+#print axioms Front.buildRanks_spec
+#print axioms Front.repeatLayer_time
+#print axioms Front.repeatRows_length
+#print axioms Front.repeatRows_time
+#print axioms Front.Wired.repeated
+#print axioms Front.RowWidth.repeated
+#print axioms Front.Wired.repeated_eval
+#print axioms Front.slot_count
+#print axioms Front.Routing.order_length
+#print axioms Front.Routing.rank_out
+#print axioms Front.Routing.rank_width
+#print axioms Front.tripleOrder_left
+#print axioms Front.tripleOrder_right
+#print axioms Front.tripleOrder_last
+#print axioms Front.rowInputs_serial
+#print axioms Front.sourceLabel_injective
+#print axioms Front.fillGate_eq
+#print axioms Front.packRanks_time
+#print axioms Front.packRanks_eq
+#print axioms Front.packed_width
+#print axioms Front.packed_wired
+#print axioms Front.packed_eval
+#print axioms Front.packRanks_spec
+#print axioms Front.blockOrder_index
+#print axioms Front.Routing.combineOrder_index
+#print axioms Front.Routing.combine_count
+#print axioms Front.Routing.combine_input
+#print axioms Front.combineRows_time
+#print axioms Front.Routing.combine_eval
+#print axioms Front.Routing.combine_spec
