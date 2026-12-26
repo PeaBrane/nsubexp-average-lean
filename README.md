@@ -2,7 +2,7 @@
 
 **Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded implementation of the certificate verifier.
 
-The [proof entry point](Front/Reader.lean) and the [recorded theorem statements](audit/tree.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+The [proof entry point](Front/Reader.lean) and the [recorded theorem statements](audit/transforms.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [tree checkpoint](audit/tree.txt) contains 113 matching reports.
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [transform checkpoint](audit/transforms.txt) contains 138 matching reports. The [earlier tree checkpoint](audit/tree.txt) contains 113 reports for the initial reduction.
 
 ## Remaining obligation
 
@@ -41,9 +41,17 @@ These are the input dimensions in [Shiva Kintali's Lemma 5.1](https://shivakinta
 
 This is a structural existence proof. The tree records a family of identities for every choice of prefix values. The branch does not encode a traversal, a recipe to enumerate the orientations or a machine to check a proposed traversal. The numerical count is a separate arithmetic identity. In particular the tree theorem by itself does not charge the construction of children or the transforms, and is not a time bound for a complete computation. A fast evaluator must operate on the same factor data selected by the encoded input. Merely guessing that unrelated child functions have small presentations would leave a soundness gap.
 
+## Computing the finite transforms
+
+[Butterfly.lean](Front/Butterfly.lean) defines one update at coordinate i. For a set U containing i it adds c times the old value at U ∖ {i} to the value at U. The inverse applies the updates in reverse order with coefficient −c. [RankPass.lean](Front/RankPass.lean) uses the updates with coefficients 1 and −1 to recover the ranked convolution and subtract the correction term at an internal node.
+
+At a one-word leaf, each of 2ᵃ summands ignores at least a coordinates. For a list visiting each coordinate exactly once, [LeafSupport.lean](Front/LeafSupport.lean) proves that the difference transform vanishes on every set containing an ignored coordinate. It also checks a counterexample for a repeated coordinate. [Leaf.lean](Front/Leaf.lean) proves that one inverse transform recovers the complete sum from the remaining entries. The total number of these entries over all summands is at most 2ⁿ for an n-bit word.
+
 ## Native machine operations
 
-[Fast.lean](Front/Fast.lean), [Scan.lean](Front/Scan.lean), [Gather.lean](Front/Gather.lean), [Zip.lean](Front/Zip.lean) and [MapPoly.lean](Front/MapPoly.lean) prove closure for fixed compositions of timed scans, batched indexed reads, pairing, interval generation and polynomial processing of short records. [ReadBits.lean](Front/ReadBits.lean) connects these to the actual witness tape and the polynomial-time decoder description. Map and zip still require verified local functions and bounds on record widths. A polynomial number of passes requires an additional iteration argument.
+[Fast.lean](Front/Fast.lean), [Scan.lean](Front/Scan.lean), [Gather.lean](Front/Gather.lean), [Zip.lean](Front/Zip.lean) and [MapPoly.lean](Front/MapPoly.lean) prove closure for fixed compositions of timed scans, batched indexed reads, pairing, interval generation and polynomial processing of short records. [ReadBits.lean](Front/ReadBits.lean) connects these to the actual witness tape and the polynomial-time decoder description. [RowTime.lean](Front/RowTime.lean) computes the row length from x and bounds it in the verifier budget, including small input lengths. [BatchRead.lean](Front/BatchRead.lean) uses the actual row length to read one witness bit per position. This requires a polynomial-time address function on a short shared context and the position. Missing bits default to false. The concrete address function for the certificate still needs to be supplied.
+
+Map and zip still require verified local functions and bounds on record widths. A polynomial number of passes requires an additional iteration argument.
 
 ## Attribution
 

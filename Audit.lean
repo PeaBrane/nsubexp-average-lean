@@ -1,3 +1,10 @@
+import Front.BatchRead
+import Front.RowTime
+import Front.RankPass
+import Front.Leaf
+import Front.LayerSum
+import Front.Complement
+import Front.MapWidth
 import Front.FullTree
 import Front.Tree
 import Front.Decrease
@@ -190,3 +197,35 @@ import Front.Integral
 
 #print axioms Front.chunk_tree
 #print axioms Front.Source.level_fit
+
+#print axioms Front.undo_layers
+#print axioms Front.layers_filter
+#print axioms Front.layers_sum_map
+#print axioms Front.omitted_zero
+#print axioms Front.leafTerm_eq
+#print axioms Front.leaf_recover
+#print axioms Front.leaf_volume
+#print axioms Front.Presented.leaf
+#print axioms Front.writeSet_surjective
+#print axioms Front.layers_sum
+#print axioms Front.complement_sum
+#print axioms Front.ranked_mask
+#print axioms Front.stream_narrow
+
+#print axioms Front.layers_all
+#print axioms Front.upRank_eq
+#print axioms Front.rebuild_by_layers
+
+#print axioms Front.block_time
+#print axioms Front.Source.entries_time
+#print axioms Front.Source.entries_bound
+#print axioms Front.Source.entries_count
+
+#check Front.Presented.leaf
+#check Front.rebuild_by_layers
+#check Front.Source.batch_with
+#print axioms Front.repeated_layer
+#print axioms Front.Source.batch_with
+#print axioms Front.Source.batch_time
+#print axioms Front.Source.batch_length
+#print axioms Front.Source.batch_get
