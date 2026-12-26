@@ -2,7 +2,7 @@
 
 **Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded evaluation of the modular sum in the certificate verifier.
 
-The [proof entry point](Front/TableTransfer.lean) and the [recorded theorem statements](audit/tape.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+The [proof entry point](Front/TableTransfer.lean) and the [recorded theorem statements](audit/factors.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [binary tape checkpoint](audit/tape.txt) contains 191 matching reports. Earlier transcripts cover the [transforms](audit/transforms.txt) and the [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [factor checkpoint](audit/factors.txt) contains 230 matching reports. Earlier transcripts cover the [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -21,7 +21,7 @@ The first run fetches the pinned [CSLib Frontier source](https://github.com/csli
 1. **Correctness.** For any padded width p satisfying [Fits](Front/Shape.lean), one-output Boolean circuit C with p inputs, offset and tape w, f accepts exactly when the modular sum over all rows, surplus bits and words vanishes. There is no promise on the contents of w.
 2. **Time.** One fixed deterministic multitape machine computes f on all encoded inputs, including malformed circuit descriptions. Writing K = 2^⌊log₂(p)/64⌋, the bound is (|w| + 2^(p−K²) + 1) times a fixed polynomial in the encoded metadata length plus the bit length of |w| plus two. The [metadata](Front/TableInput.lean) contain p and the offset in unary and the raw circuit code.
 
-Constructing the recursive factors, choosing the orientations, scheduling the transforms and accounting for the complete computation remain open. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
+Generating the concrete requests within the clock, constructing the recursive factors, choosing the orientations, scheduling the transforms and accounting for the complete computation remain open. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
 
 ## Binary certificate
 
@@ -38,6 +38,14 @@ Constructing the recursive factors, choosing the orientations, scheduling the tr
 Let p be the padded address width, K = 2^⌊log₂(p)/64⌋ and L = ⌊p/(2K)⌋. [Slice.lean](Front/Slice.lean) splits off the final K² bits, moving them into the index of the sum of products. [Shape.lean](Front/Shape.lean) partitions the remaining bits into K words of length L and surplus bits. For each row and each fixing of the surplus bits, the modular contribution is a sum of 2^(6K²) products of K functions, each omitting its designated word. These statements include the exact total sum over all fixings and all rows. The index width b = 6K² satisfies L ≥ 2¹⁶ K¹¹ b eventually. The number of output entries per row, including all fixings, is exactly 2^(p−K²). Even polynomially many such tables fit the clock.
 
 These are the input dimensions in [Shiva Kintali's Lemma 5.1](https://shivakintali.github.io/papers/NEXP.pdf#page=20). The proof of the dimension reduction does not supply a uniform procedure to construct the factor tables from a binary string. Verifying that construction, the recursive summation and their combined running time remains necessary.
+
+## Explicit factors
+
+[Atoms.lean](Front/Atoms.lean) writes every input, gate and output residual as a sum of four signed monomials. Each monomial contains two atoms. Constants and zero terms fill unused positions. For instance, a gate with output y and inputs a and b computing OR gives the residual y − a − b + ab. [AtomFactor.lean](Front/AtomFactor.lean) assigns each input bit to a block that can see it. Wire atoms use the supplied table bits, even when the supplied wire values violate the gate equation.
+
+[TermIndex.lean](Front/TermIndex.lean) counts the indices in the squared residual after slicing. Two choices among four monomials use four bits, four table indices use 4K² bits and the sliced suffix uses K² bits. Thus the direct expansion has 2^(4 + 5K²) terms. [ChunkFactor.lean](Front/ChunkFactor.lean) proves the exact sum of products, the omission property for each factor and the recursive tree statement with this smaller index width. This construction fits the 6K² bound used above.
+
+[FactorReads.lean](Front/FactorReads.lean) proves that four requests to the original tape suffice to recover one specified factor at any point. Constants and input coordinates ignore the returned bits. [RawAccess.lean](Front/RawAccess.lean) and [RawTime.lean](Front/RawTime.lean) connect numbered gates, arguments and outputs to the circuit code and prove polynomial-time access to those fields. We still need the uniform computation that produces the requests and processes their responses for the entire recursion.
 
 ## Recursive step
 

@@ -1,3 +1,8 @@
+import Front.FactorReads
+import Front.RawTime
+import Front.RowSerial
+import Front.AppendBits
+import Front.IndexBits
 import Front.ReadSlots
 import Front.TableAccess
 import Front.TableAddress
@@ -319,3 +324,45 @@ import Front.Integral
 #print axioms Front.readRequests_get
 #print axioms Front.positions_time
 #print axioms Front.read_positions
+
+#check Front.chunkFactor_eq
+#check Front.factorResult_eq
+#print axioms Front.gateTerms_eq
+#print axioms Front.rowTerms_eq
+#print axioms Front.outside_misses
+#print axioms Front.prod_pointWeight
+#print axioms Front.sum_single
+#print axioms Front.atomFactor_eq
+#print axioms Front.atomFactor_ignores
+#print axioms Front.monomialFactor_eq
+#print axioms Front.rowFactor_eq
+#print axioms Front.rowFactor_ignores
+#print axioms Front.chunkTerm_size
+#print axioms Front.termWidth_bound
+#print axioms Front.squareFactor_eq
+#print axioms Front.squareFactor_ignores
+#print axioms Front.slicedFactor_eq
+#print axioms Front.chunkFactor_eq
+#print axioms Front.chunkFactor_omits
+#print axioms Front.chunk_presented
+#print axioms Front.chunk_tree_explicit
+#print axioms Front.serial_toNat
+#print axioms Front.rawGate_code
+#print axioms Front.rawArg_code
+#print axioms Front.rawOut_code
+#print axioms Front.useBit_read
+#print axioms Front.rowResult_eq
+#print axioms Front.factorResult_eq
+#print axioms Front.rawGate_time
+#print axioms Front.rawArg_time
+#print axioms Front.rawOut_time
+#print axioms Front.rowSerial_input
+#print axioms Front.rowSerial_gate
+#print axioms Front.rowSerial_output
+#print axioms Front.rowSerial_bijective
+#print axioms Front.length_boolsOf
+#print axioms Front.getElem?_boolsOf
+#print axioms Front.boolsOf_split
+#print axioms Front.bitNumber_bijective
+#print axioms Front.littleBits_testBit
+#print axioms Front.bitNumber_testBit
