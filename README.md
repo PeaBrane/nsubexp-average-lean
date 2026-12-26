@@ -1,8 +1,8 @@
 # NSUBEXP versus nonuniform NC¹ in Lean
 
-**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. We still need a uniform construction of the shared schedule and its arithmetic circuit.
+**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The leaf circuits have a uniform construction. The recursive joins and the generation of the shared schedule and its input template remain.
 
-[`transfer_of_rows`](Front/RowTransfer.lean) reduces the remaining work to generating two lists for a single row. The [recorded statements](audit/sums.txt) specify their sizes and their common meaning. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. A theorem with a clean axiom report can still have explicit hypotheses.
+[`transfer_of_compiler`](Front/CompilerTransfer.lean) asks for one polynomial-time generator of two lists for a single row. [The transcript](audit/leaves.txt) records the exact hypotheses and the leaf construction. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. A theorem with a clean axiom report can still have explicit hypotheses.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [arithmetic checkpoint](audit/sums.txt) contains 550 matching reports. Earlier transcripts cover the [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [leaf checkpoint](audit/leaves.txt) contains 625 matching reports. Earlier transcripts cover the [arithmetic verifier](audit/sums.txt), [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -129,11 +129,22 @@ Write F = 2^freeBits for the number of fixings and n for the number of network k
 1. A template for all the signed products, in some ordering of the inputs of a valid shared schedule.
 2. A layered arithmetic circuit with the same input order. Each gate copies, adds, subtracts or multiplies entries of the previous layer. Over any commutative ring the circuit must produce the schedule’s reconstructed values in a fixed output order.
 
-[RowSize](Front/GateShape.lean) bounds the depth by (p + 2)ᵈ and each layer’s input and output counts by 2ᴰ · (p + 2)ᵈ, for one constant d. Every input index must be in range. [Wired](Front/GateShape.lean) also checks that successive widths match on valid p. The main outstanding step is constructing those two programs and proving the size and agreement conditions. The existing finite existence proof of a schedule supplies no algorithm for doing this in the required time.
+[RowSize](Front/GateShape.lean) bounds the depth by (p + 2)ᵈ and each layer’s input and output counts by 2ᴰ · (p + 2)ᵈ, for one constant d. Every input index must be in range. [Wired](Front/GateShape.lean) also checks that successive widths match on valid p. [CompilerTransfer.lean](Front/CompilerTransfer.lean) lets one program generate both lists. It checks the width conditions in [ValidWidth.lean](Front/ValidWidth.lean) before using the circuit, so the circuit size and correctness proofs are needed only on valid widths. We still need the recursive join circuits, a uniform algorithm for the schedule, and the matching input template.
 
 [RepeatEval.lean](Front/RepeatEval.lean) proves that offsetting addresses replicates the circuit across rows. [LaneSemantics.lean](Front/LaneSemantics.lean) proves that keeping the free bits in the low positions of every address runs each copy independently. [LaneProgram.lean](Front/LaneProgram.lean) proves the time bound across all layers. [GateBudget.lean](Front/GateBudget.lean) derives the required bounds from circuit sizes, including the finitely many exceptional widths.
 
 [SumWindow.lean](Front/SumWindow.lean) proves that after t addition passes each register holds the sum of a window of 2ᵗ entries, with zero outside the list. The algorithm handles zero rows and arbitrary row counts without explicitly padding to a power of two. [WordUpdate.lean](Front/WordUpdate.lean) preserves encoded register lengths, even for malformed inputs. [SumTransfer.lean](Front/SumTransfer.lean) combines the modular zero test with the signed product reduction.
+
+## Generating a leaf circuit
+
+[LeafCompiler.lean](Front/LeafCompiler.lean) proves `buildLeaf_time` and `buildLeaf_spec`. The input lists name the coordinates, the summands and their omitted coordinates, and the short-table indices. For a leaf with ℓ coordinates, list each coordinate once and use indices 0 through N − 1 in order, where N ≥ 2^ℓ. If there are 2ᵃ summands and each omits at least a of the ℓ coordinates, the generated circuit has **depth 3ℓ + 1 and width at most 2^ℓ**. It computes the network’s reconstruction for arbitrary values at the input gates over any commutative ring.
+
+1. [Tabulate the keys](Front/LeafTable.lean). Keep a summand and a subset together only when the subset avoids its omissions. The generator records the order of the keys and the order of the output subsets.
+2. [Compute differences](Front/VisibleGate.lean). A subtraction reads a subset and the same subset with one coordinate removed. Both inputs remain visible. This uses ℓ layers.
+3. [Collect matching subsets](Front/FiberSum.lean). Group the keys by subset. Within each group the distance between the two inputs doubles at each of ℓ layers. One further layer selects the first value of each group, or produces zero for an empty group.
+4. [Invert the transform](Front/LeafCorrect.lean) in ℓ addition layers. The result at the address of a given word is the value prescribed by `leafFinish`.
+
+[LeafAssembly.lean](Front/LeafAssembly.lean) identifies the two index orders used by the list algorithm. [LeafProgramTime.lean](Front/LeafProgramTime.lean) and [LeafTableTime.lean](Front/LeafTableTime.lean) establish polynomial running time in the lengths of the encoded lists. This bound includes the short-table indices as input. It is used during preprocessing.
 
 ## Native machine operations
 

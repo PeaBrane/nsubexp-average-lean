@@ -1,3 +1,5 @@
+import Front.LeafCompiler
+import Front.CompilerTransfer
 import Front.RowTransfer
 import Front.ProductSetup
 import Front.TemplateTransfer
@@ -779,3 +781,93 @@ import Front.Integral
 #print axioms Front.Wired.repeat_eval
 #print axioms Front.RowAgreement.gates
 #print axioms Front.transfer_of_rows
+
+#print Front.RowWidth
+#print Front.Network.Implements
+#check Front.GroupOrder.readAt_window
+#check Front.GroupOrder.code_eval
+#check Front.leafRows_eval
+#check Front.leafProgram_time
+#check Front.leafProgram_eval
+#print Front.leafData
+#check Front.tabulateLeaf_time
+#check Front.leafData_order
+#check Front.buildLeaf_time
+#check Front.buildLeaf_spec
+#print Front.CompilerSpec
+#check Front.transfer_of_compiler
+#print axioms Front.indexLayer_length
+#print axioms Front.indexLayer_valid
+#print axioms Front.Wired.prepend
+#print axioms Front.Wired.append
+#print axioms Front.evalRow_append
+#print axioms Front.indexLayer_eval
+#print axioms Front.indexCode_length
+#print axioms Front.indexCode_width
+#print axioms Front.indexCode_wired
+#print axioms Front.indexCode_eval
+#print axioms Front.GroupOrder.readAt_window
+#print axioms Front.GroupOrder.code_eval
+#print axioms Front.RowWidth.append
+#print axioms Front.indexCode_bound
+#print axioms Front.GroupOrder.code_wired
+#print axioms Front.GroupOrder.code_length
+#print axioms Front.GroupOrder.code_width
+#print axioms Front.leafRows_wired
+#print axioms Front.leafRows_length
+#print axioms Front.leafRows_width
+#print axioms Front.visibleGate_eval
+#print axioms Front.subsetGate_eval
+#print axioms Front.idxOf_position
+#print axioms Front.bySubset_valid
+#print axioms Front.bySubset_small
+#print axioms Front.bySubset_sum
+#print axioms Front.leafRows_eval
+#print axioms Front.numbered_time
+#print axioms Front.listed_time
+#print axioms Front.removeLabel_time
+#print axioms Front.subTerm_time
+#print axioms Front.addSubset_time
+#print axioms Front.memberTerms_time
+#print axioms Front.inj_idxOf
+#print axioms Front.groupByKey_addAt
+#print axioms Front.groupByKey_first
+#print axioms Front.mem_labelSet
+#print axioms Front.labelSet_injective
+#print axioms Front.addSubset_label
+#print axioms Front.labelTerm_injective
+#print axioms Front.subTerm_label
+#print axioms Front.serial_length
+#print axioms Front.serial_keys
+#print axioms Front.serial_onto
+#print axioms Front.serial_nodup
+#print axioms Front.serial_idx
+#print axioms Front.numbered_eq
+#print axioms Front.listed_eq
+#print axioms Front.addAt_time
+#print axioms Front.first_time
+#print axioms Front.listTotals_eq
+#print axioms Front.singletonRow_time
+#print axioms Front.appendRows_time
+#print axioms Front.listTotals_time
+#print axioms Front.leafProgram_time
+#print axioms Front.leafProgram_eq
+#print axioms Front.leafProgram_eval
+#print axioms Front.Network.base_implements
+#print axioms Front.subsetTable_time
+#print axioms Front.visiblePair_time
+#print axioms Front.termTable_time
+#print axioms Front.tabulateLeaf_time
+#print axioms Front.serial_exists
+#print axioms Front.leafOutputEquiv
+#print axioms Front.termList_nodup
+#print axioms Front.termList_mem
+#print axioms Front.subsetTable_serial
+#print axioms Front.leafData_order
+#print axioms Front.leafData_count
+#print axioms Front.buildLeaf_time
+#print axioms Front.buildLeaf_spec
+#print axioms Front.validWidth_iff
+#print axioms Front.validWidth_time
+#print axioms Front.onValid_time
+#print axioms Front.transfer_of_compiler
