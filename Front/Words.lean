@@ -6,7 +6,7 @@ open SumsOfProducts
 
 variable {p K L : ℕ}
 
-private def wordIndex (h : K * L ≤ p) : (Fin K × Fin L) ⊕ Fin (p - K * L) ≃ Fin p :=
+def wordIndex (h : K * L ≤ p) : (Fin K × Fin L) ⊕ Fin (p - K * L) ≃ Fin p :=
   let e := Nat.add_sub_of_le h
   let resize : Fin (K * L + (p - K * L)) ≃ Fin p :=
     ⟨Fin.cast e, Fin.cast e.symm, fun _ ↦ rfl, fun _ ↦ rfl⟩
