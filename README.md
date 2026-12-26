@@ -1,6 +1,6 @@
 # Average-case hardness for nonuniform NC¹ in Lean
 
-[**Main theorem**](Jet/AverageCase.lean#L48-L58) · [**Axiom report**](audit/verification.txt) · [**Definitions**](Jet/Correlation.lean#L17-L39)
+[**Main theorem**](Jet/AverageCase.lean#L48-L58) · [**Proof guide**](PROOF.md) · [**Axiom report**](audit/verification.txt) · [**Definitions**](Jet/Correlation.lean#L17-L39)
 
 There is one language L in NSUBEXP and one infinite set I of input lengths with the following property. For each fixed positive integer a, at all sufficiently large n in I, **every Boolean formula with at most nᵃ input leaves has absolute uniform sign correlation at most n⁻ᵃ with L**. The same lengths work for arbitrary binary gates at depth at most a log₂ n. In particular, L lies outside nonuniform NC¹.
 
@@ -12,7 +12,7 @@ theorem nsubexp_average_case_not_nc_one :
 
 Correlation is |2 Pr[agreement] − 1| on the uniform n-bit cube. The predictor may change at every length. The threshold may depend on a. Rounding up the larger of a desired size exponent and a desired error exponent gives both bounds at once. [FormulaHardOn](Jet/LeafBound.lean#L10-L14) counts input occurrences. Constants cost zero, so the bound also covers formulas with the same limit on total leaves.
 
-This is the qualitative NSUBEXP consequence of [JetBrains Research, AI Complexity Notes, Paper 4](https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1). We use a delayed schedule and a polynomial verification protocol over short binary fields. The formal result leaves the paper’s explicit time–hardness tradeoff, growing exponents, advice variants and wide-gate results open here. The [earlier worst-case formalization](https://github.com/PeaBrane/nsubexp-nc1-lean) builds on [Shiva Kintali’s proof](https://shivakintali.github.io/papers/NEXP.pdf). The PDF below accompanies that earlier result.
+This is the qualitative NSUBEXP consequence of [JetBrains Research, AI Complexity Notes, Paper 4](https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1). We construct hard witnesses and apply the [qualitative witness-depth transfer](https://doi.org/10.5281/zenodo.25664129) using a delayed schedule and a polynomial verification protocol over short binary fields. The formal result leaves the paper’s explicit time–hardness tradeoff, growing exponents, advice variants and wide-gate results open here. The [earlier worst-case formalization](https://github.com/PeaBrane/nsubexp-nc1-lean) builds on [Shiva Kintali’s proof](https://shivakintali.github.io/papers/NEXP.pdf). The PDF below accompanies that earlier result.
 
 ## Time model
 
