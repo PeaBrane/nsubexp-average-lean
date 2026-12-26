@@ -1,3 +1,4 @@
+import Front.SlotSum
 import Front.SlotTime
 import Front.RawQueries
 import Front.FactorReads
@@ -400,3 +401,23 @@ import Front.Integral
 #print axioms Front.issue_time
 #print axioms Front.responses_time
 #print axioms Front.factorSlot_correct
+
+#check Front.evaluateReply_eq
+#check Front.evaluateSlot_time
+#check Front.slot_sum
+#print axioms Front.oneFlag_eq
+#print axioms Front.replyBit_eq
+#print axioms Front.signedMul_eq
+#print axioms Front.signedBit_eq
+#print axioms Front.gateSign
+#print axioms Front.rowSign
+#print axioms Front.rowReply_eq
+#print axioms Front.evaluateReply_eq
+#print axioms Front.flagEq_time
+#print axioms Front.oneFlag_time
+#print axioms Front.replyBit_time
+#print axioms Front.signedMul_time
+#print axioms Front.rowReply_time
+#print axioms Front.evaluateReply_time
+#print axioms Front.evaluateSlot_time
+#print axioms Front.slot_sum

@@ -473,3 +473,30 @@ Front.factorSlot_correct {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circui
 'Front.issue_time' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.responses_time' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.factorSlot_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.evaluateReply_eq {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1)
+  (r : Front.RowIndex C) (off : ℕ) (w : List Bool) (u : Front.Extra p)
+  (j : Front.ChunkTerm (SumsOfProducts.blockCount p)) (i : Fin (SumsOfProducts.blockCount p)) (x : Front.Words p) :
+  ↑(Front.signedInt (Front.evaluateSlot (Front.tableInput C off w) (Front.factorSlot h C r u j i x))) =
+    Front.chunkFactor h C (Front.unpack C off w) r u j i x
+Front.evaluateSlot_time {xs : Front.TableInput → List Front.FactorSlot} (hx : Front.Batch Front.encSlot xs) :
+  Front.Batch Front.encPairBit fun v => List.map (Front.evaluateSlot v) (xs v)
+Front.slot_sum {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ)
+  (w : List Bool) (r : Front.RowIndex C) (u : Front.Extra p) (x : Front.Words p) :
+  Front.chunkValue h C (Front.unpack C off w) r u x =
+    ∑ j, ∏ i, ↑(Front.signedInt (Front.evaluateSlot (Front.tableInput C off w) (Front.factorSlot h C r u j i x)))
+'Front.oneFlag_eq' depends on axioms: [propext]
+'Front.replyBit_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.signedMul_eq' does not depend on any axioms
+'Front.signedBit_eq' does not depend on any axioms
+'Front.gateSign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowSign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowReply_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.evaluateReply_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.flagEq_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.oneFlag_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.replyBit_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.signedMul_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowReply_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.evaluateReply_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.evaluateSlot_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slot_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
