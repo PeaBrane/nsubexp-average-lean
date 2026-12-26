@@ -1,3 +1,4 @@
+import Front.RowTransfer
 import Front.ProductSetup
 import Front.TemplateTransfer
 import Front.SetupTime
@@ -679,3 +680,102 @@ import Front.Integral
 #print axioms Front.products_fast
 #print axioms Front.product_setup
 #print axioms Front.transfer_of_products
+
+#check Front.sumRegs_window
+#check Front.sumRegs_total
+#check Front.sumTest_time
+#print Front.Restores
+#check Front.transfer_of_restoration
+#check Front.laneStep_time
+#check Front.laneStep_value
+#check Front.arrange_eval
+#print Front.LaneBudget
+#check Front.LaneBudget.execute
+#print Front.GateAgreement
+#check Front.transfer_of_gates
+#print Front.gateLimit
+#print Front.RowSize
+#print Front.Wired
+#print Front.RowAgreement
+#check Front.transfer_of_rows
+#print axioms Front.residueWord_cast
+#print axioms Front.residueWord_size
+#print axioms Front.residueOp_cast
+#print axioms Front.residueWord_time
+#print axioms Front.residueOp_time
+#print axioms Front.updateWord_size
+#print axioms Front.updateWord_cast
+#print axioms Front.updateWord_time
+#print axioms Front.sumRegs_window
+#print axioms Front.sumSteps_length
+#print axioms Front.sumSteps_cellMax
+#print axioms Front.sumSteps_size
+#print axioms Front.makeRegisters_width
+#print axioms Front.sumBits_time
+#print axioms Front.sumCount_time
+#print axioms Front.sumStrides_time
+#print axioms Front.sumCount_bound
+#print axioms Front.sumCount_le
+#print axioms Front.prodWidth_ge
+#print axioms Front.Bounded.prod_size
+#print axioms Front.Bounded.prod_log
+#print axioms Front.product_interval
+#print axioms Front.ProductBatch.withHeader
+#print axioms Front.ProductBatch.pick
+#print axioms Front.ProductBatch.first
+#print axioms Front.sumStep_time
+#print axioms Front.init_sum_time
+#print axioms Front.sum_passes
+#print axioms Front.sumRegs_time
+#print axioms Front.sumRegs_total
+#print axioms Front.zeroReg_time
+#print axioms Front.sumTest_time
+#print axioms Front.sumTest_eq
+#print axioms Front.outputCount_eq
+#print axioms Front.outputOrder_index
+#print axioms Front.output_sum
+#print axioms Front.Restores.agrees
+#print axioms Front.transfer_of_restoration
+#print axioms Front.laneStep_length
+#print axioms Front.laneStep_width
+#print axioms Front.lane_header
+#print axioms Front.lane_header_narrow
+#print axioms Front.lane_values
+#print axioms Front.lane_gates
+#print axioms Front.lane_indices
+#print axioms Front.lane_log
+#print axioms Front.LaneBatch.pair
+#print axioms Front.lane_shift_time
+#print axioms Front.lane_left_time
+#print axioms Front.lane_right_time
+#print axioms Front.lane_op_time
+#print axioms Front.lane_parts
+#print axioms Front.lane_index_lt
+#print axioms Front.laneStep_value
+#print axioms Front.LaneBatch.withHeader
+#print axioms Front.LaneBatch.pick
+#print axioms Front.laneStep_time
+#print axioms Front.signedWord_cast
+#print axioms Front.startWords_time
+#print axioms Front.startWords_get
+#print axioms Front.lane_state
+#print axioms Front.lane_state_size
+#print axioms Front.lane_args
+#print axioms Front.arrange_eval
+#print axioms Front.LaneBudget.execute
+#print axioms Front.lane_free_time
+#print axioms Front.prepareGates_time
+#print axioms Front.GateAgreement.restores
+#print axioms Front.transfer_of_gates
+#print axioms Front.gateDepth_bound
+#print axioms Front.gateCells_bound
+#print axioms Front.gateWord_bound
+#print axioms Front.gateCells_ge
+#print axioms Front.GateSize.budget
+#print axioms Front.repeatCode_time
+#print axioms Front.repeatLayer_length
+#print axioms Front.RowSize.repeatCode_size
+#print axioms Front.repeatLayer_get
+#print axioms Front.Wired.repeat_eval
+#print axioms Front.RowAgreement.gates
+#print axioms Front.transfer_of_rows

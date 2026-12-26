@@ -1,8 +1,8 @@
 # NSUBEXP versus nonuniform NC¹ in Lean
 
-**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded evaluation of the modular sum in the certificate verifier.
+**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. We still need a uniform construction of the shared schedule and its arithmetic circuit.
 
-[ProductTransfer.lean](Front/ProductTransfer.lean) reduces this task to a template builder and a program for reconstructing the sum from signed products. The [recorded statements](audit/products.txt) show what the two programs must compute. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+[`transfer_of_rows`](Front/RowTransfer.lean) reduces the remaining work to generating two lists for a single row. The [recorded statements](audit/sums.txt) specify their sizes and their common meaning. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. A theorem with a clean axiom report can still have explicit hypotheses.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [signed product checkpoint](audit/products.txt) contains 469 matching reports. Earlier transcripts cover the [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [arithmetic checkpoint](audit/sums.txt) contains 550 matching reports. Earlier transcripts cover the [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -21,7 +21,7 @@ The first run fetches the pinned [CSLib Frontier source](https://github.com/csli
 1. **Correctness.** For any padded width p satisfying [Fits](Front/Shape.lean), one-output Boolean circuit C with p inputs, offset and tape w, f accepts exactly when the modular sum over all rows, surplus bits and words vanishes. There is no promise on the contents of w.
 2. **Time.** One fixed deterministic multitape machine computes f on all encoded inputs, including malformed circuit descriptions. Writing K = 2^⌊log₂(p)/64⌋, the bound is (|w| + 2^(p−K²) + 1) times a fixed polynomial in the encoded metadata length plus the bit length of |w| plus two. The [metadata](Front/TableInput.lean) contain p and the offset in unary and the raw circuit code.
 
-[ChunkReads.lean](Front/ChunkReads.lean) proves that a shared schedule gives the correct sum and bounds the number of four-query records per row. Given one template for each width, the machine now generates those records and evaluates the corresponding signed products within the clock. It still needs to construct that template uniformly and evaluate the transforms and modular arithmetic on the resulting replies. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
+[ChunkReads.lean](Front/ChunkReads.lean) proves that a shared schedule gives the correct sum and bounds the number of four-query records per row. Given a uniform generator for a template and a matching arithmetic circuit, the verifier generates the requests, evaluates the signed products, runs the circuit on every row and fixing, and checks the sum within the clock. [Reader.lean](Front/Reader.lean) also retains the more general `Source.transfer_of_fast`, which allows additional guessed evidence.
 
 ## Binary certificate
 
@@ -120,13 +120,26 @@ Write F = 2^freeBits for the number of fixings and n for the number of network k
 
 [ProductValue.lean](Front/ProductValue.lean) identifies each compacted entry with the required input to the recursive network. [ProductSum.lean](Front/ProductSum.lean) proves that reconstruction from these entries gives exactly the original sum. The last program receives just p, the row count and a list of signed pairs. It uses modulus 2^(p + rows + 4K² + 4). [ProductSetup.lean](Front/ProductSetup.lean) supplies its preprocessing bound.
 
-The hypotheses of [`transfer_of_products`](Front/ProductTransfer.lean) still require a uniform template builder and a timed reconstruction program that agrees with the same key ordering. The latter must work on every signed list of length rows · n · F and meet its time bound on all inputs. Implementing the recursive transforms and summing their outputs within that bound remains open in this development.
+[`transfer_of_products`](Front/ProductTransfer.lean) takes a template builder and a timed reconstruction program that agrees with the same key ordering. The program must work on every signed list of length rows · n · F and meet its time bound on all inputs.
+
+## From arithmetic circuits to a timed verifier
+
+[RowTransfer.lean](Front/RowTransfer.lean) gives a sufficient condition that only refers to one row. Given p in unary and the list of 2ᴰ short-table indices, two polynomial-time programs must produce the following lists.
+
+1. A template for all the signed products, in some ordering of the inputs of a valid shared schedule.
+2. A layered arithmetic circuit with the same input order. Each gate copies, adds, subtracts or multiplies entries of the previous layer. Over any commutative ring the circuit must produce the schedule’s reconstructed values in a fixed output order.
+
+[RowSize](Front/GateShape.lean) bounds the depth by (p + 2)ᵈ and each layer’s input and output counts by 2ᴰ · (p + 2)ᵈ, for one constant d. Every input index must be in range. [Wired](Front/GateShape.lean) also checks that successive widths match on valid p. The main outstanding step is constructing those two programs and proving the size and agreement conditions. The existing finite existence proof of a schedule supplies no algorithm for doing this in the required time.
+
+[RepeatEval.lean](Front/RepeatEval.lean) proves that offsetting addresses replicates the circuit across rows. [LaneSemantics.lean](Front/LaneSemantics.lean) proves that keeping the free bits in the low positions of every address runs each copy independently. [LaneProgram.lean](Front/LaneProgram.lean) proves the time bound across all layers. [GateBudget.lean](Front/GateBudget.lean) derives the required bounds from circuit sizes, including the finitely many exceptional widths.
+
+[SumWindow.lean](Front/SumWindow.lean) proves that after t addition passes each register holds the sum of a window of 2ᵗ entries, with zero outside the list. The algorithm handles zero rows and arbitrary row counts without explicitly padding to a power of two. [WordUpdate.lean](Front/WordUpdate.lean) preserves encoded register lengths, even for malformed inputs. [SumTransfer.lean](Front/SumTransfer.lean) combines the modular zero test with the signed product reduction.
 
 ## Native machine operations
 
 [Fast.lean](Front/Fast.lean), [Scan.lean](Front/Scan.lean), [Gather.lean](Front/Gather.lean), [Zip.lean](Front/Zip.lean) and [MapPoly.lean](Front/MapPoly.lean) prove closure for fixed compositions of timed scans, batched indexed reads, pairing, interval generation and polynomial processing of short records. [ReadBits.lean](Front/ReadBits.lean) connects these to the actual witness tape and the polynomial-time decoder description. [RowTime.lean](Front/RowTime.lean) computes the row length from x and bounds it in the verifier budget, including small input lengths. [BatchRead.lean](Front/BatchRead.lean) uses the actual row length to read one witness bit per position. This requires a polynomial-time address function on a short shared context and the position. Missing bits default to false. [TableAddress.lean](Front/TableAddress.lean) computes the actual address of an individual factor bit from its indices and the assignment. [ReadSlots.lean](Front/ReadSlots.lean) verifies batched access given a polynomial-time request generator. [BatchApply.lean](Front/BatchApply.lean) combines four reads per record with the original record and a postprocessing step. Its time bound requires polynomial-time request generation and postprocessing on short records. For a stream of factor records, `responses_time` supplies the request generation and reads, and `evaluateSlot_time` includes the arithmetic on their replies. Both require a time bound for producing the stream and a polynomial bound on the width of its records.
 
-Map and zip still require verified local functions and bounds on record widths. [Passes.lean](Front/Passes.lean) proves that a polynomial number of such passes preserves the time bound. The proof uses CSLib Frontier’s multitape fold compiler and charges the intermediate state and unprocessed suffix at each step. It requires bounds on all states reached by the computation and on the sizes of the inputs to each pass. The verifier still needs a machine implementation of the schedule and proofs of those bounds, including for malformed guesses.
+Map and zip still require verified local functions and bounds on record widths. [Passes.lean](Front/Passes.lean) proves that a polynomial number of such passes preserves the time bound. The proof uses CSLib Frontier’s multitape fold compiler and charges the intermediate state and unprocessed suffix at each step. It requires bounds on all states reached by the computation and on the sizes of the inputs to each pass. For the arithmetic circuit, [LaneState.lean](Front/LaneState.lean) and [LaneArgs.lean](Front/LaneArgs.lean) establish these bounds for arbitrary lists.
 
 ## Attribution
 
