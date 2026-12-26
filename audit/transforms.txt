@@ -256,3 +256,14 @@ Front.Source.batch_with (S : Front.Source) {σ : Type} {encS : σ ↪ List Bool}
 'Front.Source.batch_time' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.Source.batch_length' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.Source.batch_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.Fast.passes {X α β : Type} {n len : X → ℕ} {e : X ↪ List Bool} {a : α ↪ List Bool} {b : β ↪ List Bool}
+  {xs : X → List α} {z : X → β} {step : β → α → β} {short long : β × α → ℕ} {width volume : X → ℕ}
+  (hx : Front.Fast n len e (Cslib.Encoding.encList a) xs) (hz : Front.Fast n len e b z)
+  (hs : Front.Fast short long (Cslib.Encoding.encProd b a) b fun p => step p.1 p.2)
+  (hcount : Front.Narrow n fun x => (xs x).length) (hw : Front.Narrow n width) (hv : Front.Bounded n len volume)
+  (args :
+    ∀ (x : X) (i : Fin (xs x).length),
+      short (Front.stepArg (xs x) (z x) step i) ≤ width x ∧ long (Front.stepArg (xs x) (z x) step i) ≤ volume x)
+  (states : ∀ (x : X), ∀ i ≤ (xs x).length, (b (List.foldl step (z x) (List.take i (xs x)))).length ≤ volume x) :
+  Front.Fast n len e b fun x => List.foldl step (z x) (xs x)
+'Front.Fast.passes' depends on axioms: [propext, Classical.choice, Quot.sound]

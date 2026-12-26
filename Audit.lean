@@ -1,3 +1,4 @@
+import Front.Passes
 import Front.BatchRead
 import Front.RowTime
 import Front.RankPass
@@ -229,3 +230,6 @@ import Front.Integral
 #print axioms Front.Source.batch_time
 #print axioms Front.Source.batch_length
 #print axioms Front.Source.batch_get
+
+#check Front.Fast.passes
+#print axioms Front.Fast.passes
