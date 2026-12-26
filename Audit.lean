@@ -1,3 +1,4 @@
+import Front.RawQueries
 import Front.FactorReads
 import Front.RawTime
 import Front.RowSerial
@@ -366,3 +367,18 @@ import Front.Integral
 #print axioms Front.bitNumber_bijective
 #print axioms Front.littleBits_testBit
 #print axioms Front.bitNumber_testBit
+
+#check Front.Batch.process
+#check Front.numberedFour_eq
+#print axioms Front.Batch.withMeta
+#print axioms Front.Batch.pair
+#print axioms Front.Batch.bits
+#print axioms Front.Batch.two
+#print axioms Front.Batch.four
+#print axioms Front.Batch.process
+#print axioms Front.positions_batch
+#print axioms Front.gateCode_eq
+#print axioms Front.rowCode_eq
+#print axioms Front.numberedQuery_eq
+#print axioms Front.numberedRow_eq
+#print axioms Front.numberedFour_eq

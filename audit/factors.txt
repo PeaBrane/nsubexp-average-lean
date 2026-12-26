@@ -420,3 +420,33 @@ Front.factorResult_eq {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit C
 'Front.bitNumber_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.littleBits_testBit' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Front.bitNumber_testBit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.Batch.process {α β : Type} {a : α ↪ List Bool} {b : β ↪ List Bool} {xs : Front.TableInput → List α}
+  (hx : Front.Batch a xs) {q : Front.Metadata × α → Front.Queries}
+  (hq :
+    Turing.MultiTapeTM.ComputableInPolyTime q (Cslib.Encoding.encProd Front.encMeta a)
+      (Cslib.Encoding.encProd Front.encPairReq Front.encPairReq))
+  {f : Front.Metadata × α × Front.Replies → β}
+  (hf :
+    Turing.MultiTapeTM.ComputableInPolyTime f
+      (Cslib.Encoding.encProd Front.encMeta
+        (Cslib.Encoding.encProd a (Cslib.Encoding.encProd Front.encPairBit Front.encPairBit)))
+      b) :
+  Front.Batch b fun u => List.map (fun x => f (u.1, x, Front.readFour u (q (u.1, x)))) (xs u)
+Front.numberedFour_eq {p : ℕ} (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (h : Front.Fits p)
+  (r : Front.RowIndex C) (u : Front.Extra p) (j : Front.ChunkTerm (SumsOfProducts.blockCount p))
+  (i : Fin (SumsOfProducts.blockCount p)) (x : Front.Words p) :
+  Front.numberedFour p C.code ↑(Front.rowSerial C r) (Front.numberKey j.2.1, Front.numberKey j.2.2) (↑i)
+      (Front.boolsOf ((Front.wordEquiv ⋯).symm (x, u))) (Front.boolsOf j.1) =
+    Front.factorQueries h C r u j i x
+'Front.Batch.withMeta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.process' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.positions_batch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gateCode_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowCode_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedQuery_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedRow_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedFour_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
