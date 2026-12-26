@@ -1,3 +1,4 @@
+import Front.StreamTransfer
 import Front.ChunkReads
 import Front.SlotSum
 import Front.SlotTime
@@ -481,3 +482,30 @@ import Front.Integral
 #print axioms Front.rowRequests_le
 #print axioms Front.rebuildChunk_eq
 #print axioms Front.readSum_eq
+
+#check Front.Layout.stream_length
+#check Front.Layout.stream_width
+#check Front.Layout.total_eq
+#check Front.stream_eval_time
+#print Front.ReplyTime
+#print Front.AgreesOnLayouts
+#check Front.transfer_of_stream
+#print axioms Front.rowWidth
+#print axioms Front.keyWidth
+#print axioms Front.factorSlot_width
+#print axioms Front.Schedule.requests_all
+#print axioms Front.chunkReads_width
+#print axioms Front.layout_exists
+#print axioms Front.Layout.count_eq
+#print axioms Front.Layout.stream_length
+#print axioms Front.Layout.entry_width
+#print axioms Front.Layout.stream_width
+#print axioms Front.stream_bound
+#print axioms Front.stream_width_bound
+#print axioms Front.stream_eval_time
+#print axioms Front.ReadProduct.finish_eq
+#print axioms Front.Layout.fetch_stream
+#print axioms Front.Layout.fromReplies_eq
+#print axioms Front.Layout.total_eq
+#print axioms Front.stream_pipeline
+#print axioms Front.transfer_of_stream

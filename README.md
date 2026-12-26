@@ -2,7 +2,7 @@
 
 **Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. The missing step is a uniform, time-bounded evaluation of the modular sum in the certificate verifier.
 
-The [proof entry point](Front/TableTransfer.lean) and the [recorded theorem statements](audit/schedule.txt) show the remaining hypothesis explicitly. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
+[StreamTransfer.lean](Front/StreamTransfer.lean) splits this task between two machines. The [recorded statements](audit/stream.txt) show their required properties. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. Ordinary axiom reports do not discharge hypotheses in a theorem statement.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [schedule checkpoint](audit/schedule.txt) contains 320 matching reports. Earlier transcripts cover the [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [stream checkpoint](audit/stream.txt) contains 339 matching reports. Earlier transcripts cover the [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -76,6 +76,19 @@ These counts concern the finite index sets. They leave open the uniform construc
 [Butterfly.lean](Front/Butterfly.lean) defines one update at coordinate i. For a set U containing i it adds c times the old value at U ∖ {i} to the value at U. The inverse applies the updates in reverse order with coefficient −c. [RankPass.lean](Front/RankPass.lean) uses the updates with coefficients 1 and −1 to recover the ranked convolution and subtract the correction term at an internal node.
 
 At a one-word leaf, each of 2ᵃ summands ignores at least a coordinates. For a list visiting each coordinate exactly once, [LeafSupport.lean](Front/LeafSupport.lean) proves that the difference transform vanishes on every set containing an ignored coordinate. It also checks a counterexample for a repeated coordinate. [Leaf.lean](Front/Leaf.lean) proves that one inverse transform recovers the complete sum from the remaining entries. The total number of these entries over all summands is at most 2ⁿ for an n-bit word.
+
+## From records to replies
+
+[SlotStream.lean](Front/SlotStream.lean) pads each product to K records and accepts any bijection from a finite interval to the resulting positions. Let W be the metadata length plus the bit length of the tape length and V = |w| + 2^(p−K²). The entire list over all rows, including padding, has length at most (V + 1)(W + 2)⁵. Each record takes at most 32(W + 2) bits by [RecordSize.lean](Front/RecordSize.lean) and the padding bound.
+
+[StreamSum.lean](Front/StreamSum.lean) locates replies using the inverse bijection, discards the padding and recovers the full modular sum. [StreamTime.lean](Front/StreamTime.lean) proves that a machine generating a list of this form in the time bound can be followed by the existing batched reader and signed evaluation without leaving that time bound.
+
+The conditional theorem [`transfer_of_stream`](Front/StreamTransfer.lean) leaves two programs to implement and verify.
+
+1. **Generate the records.** Produce the list in a specified order within the table time bound. On malformed inputs it is permissible to return an empty list.
+2. **Combine the replies.** Given only metadata and the signed replies, test whether the reconstructed sum vanishes. The order must agree with the generator, and the test must work for every list of the prescribed length.
+
+Both programs must respect their clocks on all encoded inputs. The layout is a mathematical description used to prove correctness. Neither machine receives it as advice.
 
 ## Native machine operations
 
