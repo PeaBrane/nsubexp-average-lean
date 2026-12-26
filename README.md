@@ -1,29 +1,41 @@
-# Average-case formula hardness in Lean
+# Average-case hardness for nonuniform NC¹ in Lean
 
-**Research checkpoint.** [`Jet.Chain.tagged_hard`](Jet/TaggedHard.lean) proves average-case hardness for one [certificate language](Jet/Tagged.lean) and one infinite set of input lengths. For every fixed positive integer a, eventually on that set every binary formula with at most Nᵃ leaves has absolute uniform sign correlation at most N⁻ᵃ with the language. The same theorem gives the depth formulation.
+[**Main theorem**](Jet/AverageCase.lean#L48-L58) · [**Axiom report**](audit/verification.txt) · [**Definitions**](Jet/Correlation.lean#L17-L39)
 
-**Open step.** We still need to prove that this language lies in NSUBEXP. The language definition quantifies over functions of bounded circuit depth. A full proof needs an encoded polynomial-time verifier, a proof that it recognizes the same language on every input, and a bound on the length of an accepting certificate. The average-case separation remains unproved here.
+There is one language L in NSUBEXP and one infinite set I of input lengths with the following property. For each fixed positive integer a, at all sufficiently large n in I, **every Boolean formula with at most nᵃ input leaves has absolute uniform sign correlation at most n⁻ᵃ with L**. The same lengths work for arbitrary binary gates at depth at most a log₂ n. In particular, L lies outside nonuniform NC¹.
 
-The target is the qualitative common-length result in [AI Complexity Notes, Paper 4](https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1). The paper below accompanies the [published worst-case proof](https://github.com/PeaBrane/nsubexp-nc1-lean).
+```lean
+theorem nsubexp_average_case_not_nc_one :
+    ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1 ∧
+      ∃ I : Set ℕ, AverageCaseHardOn L I ∧ FormulaHardOn L I
+```
 
-## Proof guide
+Correlation is |2 Pr[agreement] − 1| on the uniform n-bit cube. The predictor may change at every length. The threshold may depend on a. Rounding up the larger of a desired size exponent and a desired error exponent gives both bounds at once. [FormulaHardOn](Jet/LeafBound.lean#L10-L14) counts input occurrences. Constants cost zero, so the bound also covers formulas with the same limit on total leaves.
 
-1. [Growing witness hardness](Jet/DiagonalClock.lean) supplies a polynomial-time clock tending to infinity and a tester whose accepted tables require increasing depth on common lengths.
-2. [Hard tables](Jet/ClosedHard.lean) use CSLib Frontier’s Kannan language at padded addresses and its PSPACE reduction to quantified 3-CNF. A validity bit and a polynomial chain determine each entry.
-3. [Amplification](Jet/Diagonal.lean) turns the table into a hard function on polynomially many active bits. [Reconstruction](Jet/Odd.lean) converts excessive correlation on an intermediate polynomial into shallow circuits for every output bit.
-4. [The suffix checker](Jet/PassDepth.lean) evaluates fixed-site interpolants in parallel. [Soundness and completeness](Jet/Certificate.lean) use a single accepted witness table across the samples. [Enumeration](Jet/EnumSeed.lean) implements the sampler in polynomial time given sufficient padding.
-5. [The case split](Jet/Dichotomy.lean) chooses the even branch when every address fits the depth budget. Otherwise an odd length selects one address and one suffix. [Length decoding](Jet/TagDecode.lean) ensures that the certificate cannot change the branch or suffix at the chosen length.
-6. [The final argument](Jet/TaggedHard.lean) proves the correlation bounds directly for this language. The earlier [conditional reduction](Jet/LeafBound.lean) remains available separately.
+This is the qualitative NSUBEXP consequence of [JetBrains Research, AI Complexity Notes, Paper 4](https://github.com/jet-complexity/ai-complexity-notes/tree/main/papers/04-nsubexp-not-in-nc1). We use a delayed schedule and a polynomial verification protocol over short binary fields. The formal result leaves the paper’s explicit time–hardness tradeoff, growing exponents, advice variants and wide-gate results open here. The [earlier worst-case formalization](https://github.com/PeaBrane/nsubexp-nc1-lean) builds on [Shiva Kintali’s proof](https://shivakintali.github.io/papers/NEXP.pdf). The PDF below accompanies that earlier result.
 
-## Check the extension
+## Time model
 
-Use the same dependencies as the worst-case proof below. Run this command from the repository root.
+[NSUBEXP](Blocks/Delay.lean#L13-L15) fixes L before intersecting NTIME with bounds 2^⌊n^(1/r)⌋ over all positive integers r. [NTIME](Shared/Complexity/Definitions/Classes.lean#L39-L42) bounds the witness length and the accepting run of an ordinary verifier. [UniformVerifier](Jet/Qualitative.lean#L25-L36) supplies a single machine sound at every clock value. The language has no oracle or advice input. There is no separate Lean equivalence proof for a machine model that clocks every rejecting branch.
+
+## How the proof fits together
+
+1. [Growing witness hardness](Jet/Records.lean#L35) gives a tester. [A delayed schedule](Jet/SlowClock.lean#L26) supplies an unbounded polynomial-time clock. On selected indices, all accepted tables have high circuit depth.
+2. [Hard tables](Jet/ClosedHard.lean) use CSLib Frontier’s Kannan language and a reduction to quantified formulas. Each address yields a sequence of low-degree field computations.
+3. [The dichotomy](Jet/Dichotomy.lean) selects an even length when all the computations fit the depth budget. Otherwise an odd length identifies an address and a suffix. [Length decoding](Jet/TagDecode.lean) prevents a certificate from changing the selection.
+4. [The sampled test](Jet/Certificate.lean) uses one accepted table and one tuple of claims across all challenges. [Even](Jet/Diagonal.lean) and [odd](Jet/Odd.lean) amplification turn a predictor with too much correlation into a shallow circuit for a hard function.
+5. [The executable verifier](Jet/Runner.lean) checks a tuple of encoded circuits, reconstructs polynomial evaluations at each step and checks all sampled challenges. [The combined machine](Jet/Recognizes.lean) is sound on every input and has short proofs for every member.
+6. [Structured proof decoding](Jet/StructuredProof.lean) recomputes the schedule from the certificate. [The final proof](Jet/AverageCase.lean) chooses one starting threshold large enough for both verification and hardness. It applies the [common-length argument](Jet/Qualitative.lean#L71-L93) and [formula balancing](Jet/LeafBound.lean) to the same language.
+
+## Reproduce the average-case proof
+
+Run from the repository root with Bash, Git, tar, awk and elan. The script fetches [CSLib Frontier at the pinned revision](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain. See [upstream sources and licenses](upstream/README.md).
 
 ```sh
 LEAN_NUM_THREADS=12 ./scripts/check.sh --average-case
 ```
 
-The four audits have [12](audit/accepting-tables.txt), [32](audit/average-case.txt), [33](audit/chains.txt) and [77](audit/amplification.txt) named reports, with overlap. The axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. It checks declarations with their stated hypotheses. Independent statement review remains pending.
+The five audits have [12](audit/accepting-tables.txt), [32](audit/average-case.txt), [33](audit/chains.txt), [77](audit/amplification.txt) and [64](audit/verification.txt) named reports with overlap. Both final declarations have no hypotheses. The axiom checks allow only `propext`, `Classical.choice` and `Quot.sound`.
 
 # Worst-case NSUBEXP ⊄ nonuniform NC¹ in Lean
 

@@ -39,8 +39,8 @@ if [[ ! -f .mathlib-cache-ready ]]; then
     touch .mathlib-cache-ready
 fi
 if [[ ${1:-} == --average-case ]]; then
-    lake build Jet.Audit Jet.Round4Audit Jet.ChainAudit Jet.AmplifyAudit
-    for audit in Jet/Audit.lean Jet/Round4Audit.lean Jet/ChainAudit.lean Jet/AmplifyAudit.lean; do
+    lake build Jet.Audit Jet.Round4Audit Jet.ChainAudit Jet.AmplifyAudit Jet.CodecAudit
+    for audit in Jet/Audit.lean Jet/Round4Audit.lean Jet/ChainAudit.lean Jet/AmplifyAudit.lean Jet/CodecAudit.lean; do
         output="${audit##*/}.txt"
         lake env lean --tstack=65536 "$audit" | tee "$output"
         awk -f "$root/scripts/check-axioms.awk" "$audit" "$output"
