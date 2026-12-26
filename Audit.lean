@@ -1,3 +1,5 @@
+import Front.FiniteCompiler
+import Front.JoinTime
 import Front.CombineSpec
 import Front.LeafCompiler
 import Front.CompilerTransfer
@@ -960,3 +962,85 @@ import Front.Integral
 #print axioms Front.combineRows_time
 #print axioms Front.Routing.combine_eval
 #print axioms Front.Routing.combine_spec
+
+#check Front.Wired.beside_eval
+#check Front.shuffleRows_acts
+#check Front.joinRows_time
+#check Front.groupRows_spec
+#check Front.Network.join_spec
+#print Front.widthFactor
+#print Front.depthLimit
+#print Front.Network.BoundedRows
+#print Front.Network.HasRows
+#check Front.Schedule.hasRows
+#check Front.core_rows_poly
+#print Front.CompilesAt
+#print Front.Compiles
+#check Front.compilesAt_exists
+#check Front.compilerSpec_exists
+#check Front.transfer_of_compiles
+#print axioms Front.serialSum
+#print axioms Front.frameLayer_length
+#print axioms Front.frameRows_length
+#print axioms Front.Wired.frame
+#print axioms Front.RowWidth.frame
+#print axioms Front.RowWidth.mono
+#print axioms Front.frameStep_left
+#print axioms Front.frameStep_right
+#print axioms Front.frameStep_mid
+#print axioms Front.Wired.frame_eval
+#print axioms Front.frameRows_time
+#print axioms Front.beside_length
+#print axioms Front.Wired.beside
+#print axioms Front.RowWidth.beside
+#print axioms Front.Wired.beside_eval
+#print axioms Front.beside_time
+#print axioms Front.serial_joined
+#print axioms Front.serial_block
+#print axioms Front.Acts.split
+#print axioms Front.Acts.blocks
+#print axioms Front.Acts.thenRun
+#print axioms Front.copy_acts
+#print axioms Front.branch_acts
+#print axioms Front.branchRows_length
+#print axioms Front.branchRows_width
+#print axioms Front.shuffle_width
+#print axioms Front.branchRows_time
+#print axioms Front.fromRows_eq
+#print axioms Front.toRows_eq
+#print axioms Front.readBranch_surjective
+#print axioms Front.label_read
+#print axioms Front.branchLabel_injective
+#print axioms Front.shuffleRows_eq
+#print axioms Front.shuffleRows_acts
+#print axioms Front.pairs_time
+#print axioms Front.shuffleRows_time
+#print axioms Front.siblingRows_time
+#print axioms Front.groupRows_time
+#print axioms Front.joinRows_time
+#print axioms Front.siblingRows_eq
+#print axioms Front.localRows_size
+#print axioms Front.localRows_length
+#print axioms Front.groupWidth_bound
+#print axioms Front.rankDepth_mono
+#print axioms Front.FitsRows.mono
+#print axioms Front.FitsRows.repeated
+#print axioms Front.groupRows_eq
+#print axioms Front.localRows_acts
+#print axioms Front.groupRows_spec
+#print axioms Front.Routing.parentOrder_assemble
+#print axioms Front.Network.join_acts
+#print axioms Front.widthFactor_step
+#print axioms Front.depthLimit_step
+#print axioms Front.Routing.tree_card
+#print axioms Front.Routing.child_le
+#print axioms Front.Routing.prefix_le
+#print axioms Front.Network.base_rows
+#print axioms Front.core_rows_poly
+#print axioms Front.Network.join_spec
+#print axioms Front.Network.join_rows
+#print axioms Front.Schedule.hasRows
+#print axioms Front.compilesAt_exists
+#print axioms Front.Compiles.spec
+#print axioms Front.compilerSpec_exists
+#print axioms Front.transfer_of_compiles

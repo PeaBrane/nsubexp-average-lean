@@ -16,7 +16,7 @@ theorem tripleOrder_right (s : A) :
 theorem tripleOrder_last (s : B) :
     (tripleOrder f g (.inr s)).val = m + m + (g s).val := rfl
 
-private theorem serialSum {C : Type} (w : A ⊕ B → C) :
+theorem serialSum {C : Type} (w : A ⊕ B → C) :
     serial ((Equiv.sumCongr f g).trans finSumFinEquiv) w =
       serial f (fun a ↦ w (.inl a)) ++ serial g (fun b ↦ w (.inr b)) := by
   let left : Fin m → C := fun j ↦ w (.inl (f.symm j))
@@ -46,10 +46,12 @@ private theorem serialSum {C : Type} (w : A ⊕ B → C) :
 
 variable {X : Type} [DecidableEq X] (S : Finset (Finset X))
 
+omit [DecidableEq X] in
 theorem rowInputs_serial (e : Finset X ≃ Fin m) (p : ↥S ≃ Fin t) (u : Finset X → SubsetLabel) :
     rowInputs (serial e u) (serial p (fun s ↦ u s.val)) =
       serial (tripleOrder e p) (sourceLabel S u) := by
   rw [tripleOrder, serialSum, serialSum]
-  simp only [rowInputs, serial, List.map_ofFn] <;> rfl
+  simp only [rowInputs, serial, List.map_ofFn]
+  rfl
 
 end Front

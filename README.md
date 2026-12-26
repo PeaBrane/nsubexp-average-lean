@@ -1,8 +1,8 @@
 # NSUBEXP versus nonuniform NC¹ in Lean
 
-**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. We have checked generators for leaf circuits and for the calculation that combines three child tables at an internal node. We still need to connect the child circuits and generate the shared schedule and input template.
+**Work in progress.** The target is one language L that belongs to NTIME(2^⌊n^(1/r)⌋) for every positive integer r and lies outside nonuniform NC¹. The current proof is conditional. For each valid width Lean proves existence of a matching input template and bounded circuit for the complete recursion tree. We still need a polynomial-time machine that produces both lists.
 
-[`transfer_of_compiler`](Front/CompilerTransfer.lean) asks for one polynomial-time generator of two lists for a single row. [The transcript](audit/ranks.txt) records the exact hypotheses and both local circuit constructions. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. A theorem with a clean axiom report can still have explicit hypotheses.
+[`transfer_of_compiler`](Front/CompilerTransfer.lean) asks for one polynomial-time generator of two lists for a single row. [The transcript](audit/joins.txt) records the exact hypotheses, the tree induction and the finite existence proof. [Audit.lean](Audit.lean) requests transitive axiom reports for the checked declarations. A theorem with a clean axiom report can still have explicit hypotheses.
 
 ## Reproduce the check
 
@@ -12,7 +12,7 @@ Run the following command from the repository root with Bash, Git, tar, awk and 
 LEAN_NUM_THREADS=12 ./scripts/check.sh
 ```
 
-The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [ranked transform checkpoint](audit/ranks.txt) contains 698 matching reports. Earlier transcripts cover [leaf generation](audit/leaves.txt), the [arithmetic verifier](audit/sums.txt), [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
+The first run fetches the pinned [CSLib Frontier source](https://github.com/cslib-community/cslib-frontier/tree/df1480dcbc971deebbb4a30042a34efba6b6e9e0) and uses its Lake manifest and Lean 4.38.0-rc2 toolchain under `.build/`. The script builds the modules imported by the audit, runs Lean on the audit, and checks every requested report against the allowed axioms `propext`, `Classical.choice` and `Quot.sound`. The [recursive circuit checkpoint](audit/joins.txt) contains 763 matching reports. Earlier transcripts cover [ranked transforms](audit/ranks.txt), [leaf generation](audit/leaves.txt), the [arithmetic verifier](audit/sums.txt), [signed products](audit/products.txt), [ordered template](audit/order.txt), [short words](audit/core.txt), [stream](audit/stream.txt), [schedule](audit/schedule.txt), [factor evaluation](audit/factors.txt), [binary tape](audit/tape.txt), [transforms](audit/transforms.txt) and [initial reduction](audit/tree.txt).
 
 ## Remaining obligation
 
@@ -69,7 +69,7 @@ Each position either contributes zero or needs a product of replies. The left an
 - Counting repeated requests, [`rowRequests_le`](Front/ChunkReads.lean) bounds the number of four-query records per row by K⁴ · 2^(p−K²).
 - [`readSum_eq`](Front/ChunkReads.lean) recovers exactly the modular sum in `DecidesTables`, including for incorrect witness tables.
 
-These counts concern the finite index sets. They leave open the uniform construction and traversal of the schedule and the cost of combining the replies.
+These counts bound the finite index sets. The recursive circuit below combines the replies, given a schedule. Constructing and traversing that schedule uniformly remains open here.
 
 ## Computing the finite transforms
 
@@ -129,7 +129,7 @@ Write F = 2^freeBits for the number of fixings and n for the number of network k
 1. A template for all the signed products, in some ordering of the inputs of a valid shared schedule.
 2. A layered arithmetic circuit with the same input order. Each gate copies, adds, subtracts or multiplies entries of the previous layer. Over any commutative ring the circuit must produce the schedule’s reconstructed values in a fixed output order.
 
-[RowSize](Front/GateShape.lean) bounds the depth by (p + 2)ᵈ and each layer’s input and output counts by 2ᴰ · (p + 2)ᵈ, for one constant d. Every input index must be in range. [Wired](Front/GateShape.lean) also checks that successive widths match on valid p. [CompilerTransfer.lean](Front/CompilerTransfer.lean) lets one program generate both lists. It checks the width conditions in [ValidWidth.lean](Front/ValidWidth.lean) before using the circuit, so the circuit size and correctness proofs are needed only on valid widths. The compiler still needs to connect the child programs to the combining circuit, generate the schedule uniformly and generate the matching input template.
+[RowSize](Front/GateShape.lean) bounds the depth by (p + 2)ᵈ and each layer’s input and output counts by 2ᴰ · (p + 2)ᵈ, for one constant d. Every input index must be in range. [Wired](Front/GateShape.lean) also checks that successive widths match on valid p. [CompilerTransfer.lean](Front/CompilerTransfer.lean) lets one program generate both lists. It checks the width conditions in [ValidWidth.lean](Front/ValidWidth.lean) before using the circuit, so the circuit size and correctness proofs are needed only on valid widths. The compiler still needs to generate the schedule, all required labels and the matching input template uniformly.
 
 [RepeatEval.lean](Front/RepeatEval.lean) proves that offsetting addresses replicates the circuit across rows. [LaneSemantics.lean](Front/LaneSemantics.lean) proves that keeping the free bits in the low positions of every address runs each copy independently. [LaneProgram.lean](Front/LaneProgram.lean) proves the time bound across all layers. [GateBudget.lean](Front/GateBudget.lean) derives the required bounds from circuit sizes, including the finitely many exceptional widths.
 
@@ -154,7 +154,19 @@ For each outer group and child point, the input lists two complete tables indexe
 
 For each k from 0 to q and each i from 0 to k, [RankPair.lean](Front/RankPair.lean) restricts the two tables to subsets of sizes i and k − i. It applies the subset sums, multiplies entries and inverts the subset sums. [RankTotal.lean](Front/RankTotal.lean) adds the result to the running total only at subsets of size k. The last two layers subtract the correction and return the selected entries. [RepeatRowsEval.lean](Front/RepeatRowsEval.lean) verifies that a single sequence of layers can do this for all groups and child points in parallel.
 
-[CombineRows.lean](Front/CombineRows.lean) proves polynomial time in the supplied data. These include the number of copies in unary, coordinate and selector labels, and a list of indices large enough to enumerate all 2^q subsets. The proof uses a specified order for the three input tables. The recursive compiler must place the child outputs in that order.
+[CombineRows.lean](Front/CombineRows.lean) proves polynomial time in the supplied data. These include the number of copies in unary, coordinate and selector labels, and a list of indices large enough to enumerate all 2^q subsets. The proof uses a specified order for the three input tables. The permutation below places the child outputs in that order.
+
+## Connecting the recursion tree
+
+[JoinSpec.lean](Front/JoinSpec.lean) proves that the generated program implements the joined network over every commutative ring. The three child programs can have different depths and output orders. The compiler needs a common injective label for each child point.
+
+1. [Beside.lean](Front/Beside.lean) runs each child while copying the other inputs and finished outputs. The copy addresses account for the change in width of the active block. Copies of a given child run in parallel for all its masks or selectors.
+2. [ShuffleActs.lean](Front/ShuffleActs.lean) places the entries for each point together using its label, the branch and the subset. Each input address is found by searching the generated list of labels.
+3. [GroupSpec.lean](Front/GroupSpec.lean) runs the ranked circuit on the reordered entries. All outer groups use copies of this same program. [JoinTime.lean](Front/JoinTime.lean) proves polynomial time for generating the join given its local data and child programs.
+
+[TreeRows.lean](Front/TreeRows.lean) proves `Schedule.hasRows` by induction. With d levels and M output points, the width of a complete circuit is at most 12 · 5ᵈ · M. [TreeBudget.lean](Front/TreeBudget.lean) gives the depth bound. Each step charges the three child depths and the added layers for permutation and combination. [TreePoly.lean](Front/TreePoly.lean) bounds both depth and the width multiplier by a fixed polynomial in the padded width.
+
+[FiniteCompiler.lean](Front/FiniteCompiler.lean) proves `compilerSpec_exists`. The proof chooses a schedule, orders and labels separately for each width. A separating language would follow from a **single polynomial-time generator** meeting the specification. Neither the finite existence theorem nor the local generation bounds establish this. In particular, a uniform program must produce the routing choices, point labels and instructions from the width and short-table indices, with bounds on the whole computation.
 
 ## Native machine operations
 

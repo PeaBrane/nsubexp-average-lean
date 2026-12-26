@@ -1,0 +1,1498 @@
+@[reducible] def Front.Collapse : Prop :=
+∀ L ∈ Cslib.Complexity.NEXP Cslib.Encoding.encBits, L ∈ Cslib.Circuits.Boolean.NC 1
+def Front.Source.Covered : (S : Front.Source) → ((x : List Bool) → ((Fin (S.r x) → Bool) → Bool) → Prop) → Prop :=
+fun S test =>
+  ∃ B ∈ Cslib.Complexity.NTIME Cslib.Encoding.encBits fun n => 2 ^ n / (n + 1) ^ (S.e + 1),
+    ∃ N, ∀ (x : List Bool), N ≤ x.length → (x ∈ B → x ∈ S.H) ∧ ((∃ w, S.accepts x w ∧ test x w) → x ∈ B)
+def Front.Source.test : (S : Front.Source) → (x : List Bool) → ((Fin (S.r x) → Bool) → Bool) → Prop :=
+fun S x w => SumsOfProducts.passesTest (S.table x w)
+def Delay.NSUBEXP : Set Complexity.Lang :=
+{L | ∀ (r : ℕ), 1 ≤ r → L ∈ Complexity.NTIME fun n => 2 ^ Nat.findGreatest (fun z => z ^ r ≤ n) n}
+def Complexity.NC : ℕ → Set Complexity.Lang :=
+fun k =>
+  {L |
+    ∃ c,
+      ∀ᶠ (n : ℕ) in Filter.atTop,
+        Complexity.InSizeDepth Complexity.GateSet.binary (Complexity.atLength L n) (n ^ c) (c * n.log2 ^ k)}
+theorem Front.transfer_of_cover : ∀ {S : Front.Source}, S.Covered S.test → ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1 :=
+fun {S} cover => Front.separation_of_frontier (Front.Source.noncollapse S cover)
+'Delay.separation_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SumsOfProducts.disjoint_at_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.shared_outputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.frontier_nexp_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.nc_one_of_eventually_ofDepth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.witness_hasDepth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.source_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.easy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.resists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.passes_of_collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.noncollapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.uniform_depth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.every_small_passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.paired_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.integral_representation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.collapse_of_shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.separation_of_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lookup_pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.common_omissions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.all_wire_tables' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.descend_omissions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.enough_coordinates' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Front.Source.readdressed : (S : Front.Source) → (ℕ → ℕ) → (x : List Bool) → Cslib.BooleanFunction (S.r x) → Prop :=
+fun S s x w =>
+  ∀ (A : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature (S.width x) (S.r x)),
+    A.size ≤ s (S.width x) →
+      SumsOfProducts.passesTest fun z =>
+        if w (A.eval Cslib.Circuits.Boolean.interpretation fun i => decide (z i = 1)) = true then 1 else 0
+'Front.Source.robust_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.transfer_of_readdressed_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.saving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.cert_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Bounded.passCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ShortVerifier.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.covered_of_verifier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.wire_equations_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.bitInt_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.abs_sum_prod_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.row_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.residue_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gate_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coord_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.square_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.trace_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Front.Source.hasData : Front.Source → Polynomial ℕ → List Bool → Prop :=
+fun S s x => ∃ W, W.size ≤ Polynomial.eval x.length s ∧ ∃ T, Front.valid (S.checker x W) (Front.layoutAt (S.width x)) T
+def Front.Source.readsData : Front.Source → Polynomial ℕ → Front.ShortVerifier → Prop :=
+fun S s V => ∃ N, ∀ (x : List Bool), N ≤ x.length → (x ∈ V.language ↔ S.hasData s x)
+theorem Front.Source.transfer_of_readers : ∀ (S : Front.Source),
+  (∀ (s : Polynomial ℕ), ∃ V, S.readsData s V) → ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1 :=
+fun S readers =>
+  Front.separation_of_frontier fun h =>
+    Exists.casesOn (Front.Source.data_complete S h) fun s h =>
+      Exists.casesOn h fun m complete =>
+        Exists.casesOn (readers s) fun V h =>
+          Exists.casesOn h fun n read =>
+            Exists.casesOn (S.disagree V.language (Front.ShortVerifier.small V S.e) (max m n)) fun x h =>
+              And.casesOn h fun large diff =>
+                And.casesOn (max_le_iff.mp large) fun hm hn => diff (Iff.trans (complete x hm) (Iff.symm (read x hn)))
+'Front.row_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.row_square_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.checker_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.combined_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.table_few' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.table_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.table_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.modulus_room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.layout_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slice_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.valid_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.valid_row_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.data_equivalence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.data_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.data_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.transfer_of_readers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.cell_saving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.tables_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+structure Front.ShortVerifier : Type
+number of parameters: 0
+fields:
+  Front.ShortVerifier.accept : List Bool × List Bool → Bool
+  Front.ShortVerifier.time : List Bool × List Bool → ℕ
+  Front.ShortVerifier.space : List Bool × List Bool → ℕ
+  Front.ShortVerifier.runs : Turing.MultiTapeTM.ComputableInOWithOutput self.accept
+      (Cslib.Encoding.encProd Cslib.Encoding.encBits Cslib.Encoding.encBits) Cslib.Encoding.encBool self.time self.space
+  Front.ShortVerifier.clock : ∃ d,
+      ∀ (x w : List Bool), w.length = Front.certBits x.length → self.time (x, w) ≤ (w.length + 1) * (x.length + 2) ^ d
+constructor:
+  Front.ShortVerifier.mk (accept : List Bool × List Bool → Bool) (time space : List Bool × List Bool → ℕ)
+    (runs :
+      Turing.MultiTapeTM.ComputableInOWithOutput accept
+        (Cslib.Encoding.encProd Cslib.Encoding.encBits Cslib.Encoding.encBits) Cslib.Encoding.encBool time space)
+    (clock :
+      ∃ d,
+        ∀ (x w : List Bool), w.length = Front.certBits x.length → time (x, w) ≤ (w.length + 1) * (x.length + 2) ^ d) :
+    Front.ShortVerifier
+theorem Front.Source.transfer_of_fast : ∀ (S : Front.Source),
+  (∀ (s : Polynomial ℕ),
+      ∃ f,
+        Front.Readable f ∧
+          ∃ N,
+            ∀ (x : List Bool),
+              N ≤ x.length → ((∃ w, w.length = Front.certBits x.length ∧ f (x, w) = true) ↔ S.hasData s x)) →
+    ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1 :=
+fun S read =>
+  Front.Source.transfer_of_readers S fun s =>
+    Exists.casesOn (read s) fun f h =>
+      And.casesOn h fun left eq =>
+        Exists.casesOn left fun T h =>
+          Exists.casesOn h fun M h =>
+            And.casesOn h fun hf ht =>
+              Exists.intro { accept := f, time := T, space := M, runs := hf, clock := Front.clock_on_guesses ht } eq
+'Front.Fast.range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Fast.mapWith' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Fast.gather' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Fast.zipWith' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.six_coordinates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.split_agree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.fold_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Few.pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Factored.residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sliced_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sliced_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sliced_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.sliced_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.clock_on_guesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.transfer_of_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Fast.poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.input_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.guess_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Bounded.log_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Bounded.nat_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.word_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.descriptor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.bits_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.word_agree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.eventually_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunk_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunk_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunk_volume' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Front.Tree : {R : Type} →
+  [CommRing R] → ℕ → {I X : Type} → [Fintype I] → [Fintype X] → (Front.Points I X → R) → Prop :=
+fun {R} [CommRing R] x x_1 x_2 x_3 x_4 x_5 =>
+  Nat.brecOn (motive := fun x => (x x_6 : Type) → Fintype x → Fintype x_6 → (Front.Points x x_6 → R) → Prop) x
+    Front.Tree._f x_1 x_2 x_3 x_4 x_5
+theorem Front.chunk_tree : ∀ {p m : ℕ} (h : Front.Fits p)
+  (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p m) (T : Front.WireTables C (Front.layoutAt p))
+  (r : Front.RowIndex C) (u : Front.Extra p), Front.Tree (Nat.log 2 p / 64) (Front.chunkValue h C T r u) :=
+fun {p m} h C T r u =>
+  let a := 6 * SumsOfProducts.blockCount p ^ 2;
+  have ha :=
+    have this := h.large;
+    id
+      (Nat.succ_le_of_lt
+        (mul_pos
+          (Mathlib.Meta.Positivity.pos_of_isNat (Mathlib.Meta.NormNum.isNat_ofNat ℕ (Eq.refl 6))
+            (Eq.refl (Nat.ble 1 6)))
+          (pow_pos
+            (lt_of_lt_of_le
+              (Mathlib.Meta.Positivity.pos_of_isNat (Mathlib.Meta.NormNum.isNat_ofNat ℕ (Eq.refl 2))
+                (Eq.refl (Nat.ble 1 2)))
+              this)
+            2)));
+  have room :=
+    LE.le.trans
+      (Nat.mul_le_mul_right a
+        (Nat.mul_le_mul_right (SumsOfProducts.blockCount p ^ 11) (of_decide_eq_true (id (Eq.refl true)))))
+      h.room;
+  Front.Presented.tree (Nat.log 2 p / 64) (Front.WordData.initial (Front.chunk_shape h C T r u))
+    (Fintype.card_fin (SumsOfProducts.blockCount p)) (Fintype.card_fin (2 ^ (6 * SumsOfProducts.blockCount p ^ 2))) ha
+    room
+'Front.Omits.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.present_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.decodeEquiv' depends on axioms: [Quot.sound]
+'Front.prod_halves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairLeft_sigma' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairRight_sigma' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairCorrection_sigma' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.trim_suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.tag_suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.node_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.tree_cost' depends on axioms: [propext]
+'Front.exact_selectors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.selector_ord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.WordData.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Presented.relabel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.split_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.shared_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.select_views' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.left_child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.right_child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.correction_child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Presented.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Presented.tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunk_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.level_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.undo_layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.layers_filter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.layers_sum_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.omitted_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafTerm_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leaf_recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leaf_volume' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Presented.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.writeSet_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.layers_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.complement_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ranked_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.stream_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.layers_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.upRank_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rebuild_by_layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.block_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.entries_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.entries_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.entries_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.Presented.leaf {X J I R : Type} [DecidableEq X] [CommRing R] [Fintype J] [Fintype X] [Fintype I] {a : ℕ}
+  {F : Front.Points I X → R} (h : Front.Presented J a F) (size : Fintype.card J = 2 ^ a) (one : Fintype.card I = 1)
+  (l : List X) (hl : l.Nodup) (all : ∀ (x : X), x ∈ l) :
+  ∃ W f,
+    ∑ j, (Finset.univ \ W j).powerset.card ≤ 2 ^ Fintype.card X ∧
+      ∀ (U : Finset X),
+        F (Front.writeSet I U) = Front.runLayers 1 l.reverse (fun T => ∑ j, Front.leafTerm l (W j) (f j) T) U
+Front.rebuild_by_layers {X R : Type} [DecidableEq X] [CommRing R] (l : List X) (hl : l.Nodup) (all : ∀ (x : X), x ∈ l)
+  (A B : Finset X → R) (D : R) (C : Finset X) : Front.downRank l A B C.card C - D = Front.rebuild A B D C
+Front.Source.batch_with (S : Front.Source) {σ : Type} {encS : σ ↪ List Bool} {s : Front.Input → σ}
+  (hs : Front.FromPair encS s) (hw : Front.Narrow Front.widthIn fun u => (encS (s u)).length) (q : σ × ℕ → ℕ)
+  (hq :
+    Turing.MultiTapeTM.ComputableInPolyTime q (Cslib.Encoding.encProd encS Cslib.Encoding.encNat)
+      Cslib.Encoding.encNat) :
+  Front.FromPair (Cslib.Encoding.encList Cslib.Encoding.encBool) (S.batch s q)
+'Front.repeated_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.batch_with' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.batch_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.batch_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.batch_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.Fast.passes {X α β : Type} {n len : X → ℕ} {e : X ↪ List Bool} {a : α ↪ List Bool} {b : β ↪ List Bool}
+  {xs : X → List α} {z : X → β} {step : β → α → β} {short long : β × α → ℕ} {width volume : X → ℕ}
+  (hx : Front.Fast n len e (Cslib.Encoding.encList a) xs) (hz : Front.Fast n len e b z)
+  (hs : Front.Fast short long (Cslib.Encoding.encProd b a) b fun p => step p.1 p.2)
+  (hcount : Front.Narrow n fun x => (xs x).length) (hw : Front.Narrow n width) (hv : Front.Bounded n len volume)
+  (args :
+    ∀ (x : X) (i : Fin (xs x).length),
+      short (Front.stepArg (xs x) (z x) step i) ≤ width x ∧ long (Front.stepArg (xs x) (z x) step i) ≤ volume x)
+  (states : ∀ (x : X), ∀ i ≤ (xs x).length, (b (List.foldl step (z x) (List.take i (xs x)))).length ≤ volume x) :
+  Front.Fast n len e b fun x => List.foldl step (z x) (xs x)
+'Front.Fast.passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.skipBlock_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.littleBits_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.littleBits_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.bitNumber_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.wireSerial_injective' depends on axioms: [propext, Quot.sound]
+'Front.rowSerial_injective' depends on axioms: [propext, Quot.sound]
+'Front.fill_tape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prefix_getD' depends on axioms: [propext, Quot.sound]
+'Front.Source.width_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.wire_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prefix_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.cellCount_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.cellNumber_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slot_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slot_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.headLen_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.headLen_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.compiled_of_decoded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.compiled_reject' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.compiled_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.unpack_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.padCode_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.build_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.compiled_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Front.Source.tapeCheck : Front.Source → Polynomial ℕ → Front.Input → Prop :=
+fun S s u =>
+  Front.valid (S.compiled s u.1 u.2) (Front.layoutAt (S.width u.1))
+    (Front.unpack (S.compiled s u.1 u.2) (S.headLen s u.1) u.2)
+Front.Source.compiled_time (S : Front.Source) (s : Polynomial ℕ) :
+  (Front.FromPair Cslib.Circuits.Boolean.encCode fun u => (S.compiled s u.1 u.2).code) ∧
+    Front.Narrow Front.widthIn fun u => (Cslib.Circuits.Boolean.encCode (S.compiled s u.1 u.2).code).length
+Front.Source.tape_iff (S : Front.Source) (s : Polynomial ℕ) :
+  ∀ᶠ (n : ℕ) in Filter.atTop,
+    ∀ (x : List Bool), x.length = n → ((∃ w, w.length = Front.certBits n ∧ S.tapeCheck s (x, w)) ↔ S.hasData s x)
+Front.Source.transfer_of_tape (S : Front.Source)
+  (read :
+    ∀ (s : Polynomial ℕ),
+      ∃ f,
+        Front.Readable f ∧
+          ∃ N,
+            ∀ (x : List Bool),
+              N ≤ x.length →
+                ∀ (w : List Bool), w.length = Front.certBits x.length → (f (x, w) = true ↔ S.tapeCheck s (x, w))) :
+  ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.Source.tape_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.tape_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.tape_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.tape_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.transfer_of_tape' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Front.tableWidth : Front.TableInput → ℕ :=
+fun u => (Front.encMeta u.1).length + u.2.length.size
+def Front.tableVolume : Front.TableInput → ℕ :=
+fun u => u.2.length + 2 ^ Front.shaved u.1.1.1
+def Front.DecidesTables : (Front.TableInput → Bool) → Prop :=
+fun f =>
+  ∀ {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (offset : ℕ)
+    (w : List Bool),
+    have T := Front.unpack C offset w;
+    f (Front.tableInput C offset w) = true ↔ ∑ r, ∑ u, ∑ v, Front.chunkValue h C T r u v = 0
+Front.transfer_of_tables {f : Front.TableInput → Bool} (time : Front.TableTime f) (correct : Front.DecidesTables f) :
+  ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.narrow_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Fast.then_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.width_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Source.feed_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_tables' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slot_address' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.wordLen_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.address_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.eraseWord_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.littleBits_eq_ofBits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.littleBits_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.requestPos_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.request_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.request_correct {p : ℕ} (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ)
+  (w : List Bool) (wire : Cslib.Circuits.Wire p C.size) (j : Fin (2 ^ SumsOfProducts.blockCount p ^ 2))
+  (i : Fin (SumsOfProducts.blockCount p)) (z : Fin p → ZMod 2) :
+  w.getD (Front.requestPos ((Front.tableInput C off w).1, Front.request wire j i z)) false =
+    Front.unpack C off w wire j i (Front.restrictTo (Front.layoutAt p i) z)
+Front.readRequests_time {xs : Front.TableInput → List Front.Request}
+  (run : Front.FromTable (Cslib.Encoding.encList Front.encRequest) xs)
+  (narrow :
+    Front.Narrow Front.tableWidth fun u => Turing.MultiTapeTM.listMax (fun r => (Front.encRequest r).length) (xs u)) :
+  Front.FromTable (Cslib.Encoding.encList Cslib.Encoding.encBool) fun u => Front.readRequests u (xs u)
+'Front.meta_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.table_bound_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.meta_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.tape_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.tableWidth_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Bounded.table_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.readRequests_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.readRequests_get {p : ℕ} (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (offset : ℕ)
+  (w : List Bool) (xs : List Front.Request) (k : ℕ) (wire : Cslib.Circuits.Wire p C.size)
+  (j : Fin (2 ^ SumsOfProducts.blockCount p ^ 2)) (i : Fin (SumsOfProducts.blockCount p)) (z : Fin p → ZMod 2)
+  (h : xs[k]? = some (Front.request wire j i z)) :
+  (Front.readRequests (Front.tableInput C offset w) xs)[k]? =
+    some (Front.unpack C offset w wire j i (Front.restrictTo (Front.layoutAt p i) z))
+Front.read_positions (f : Front.Metadata × ℕ → Front.Request)
+  (hf :
+    Turing.MultiTapeTM.ComputableInPolyTime f (Cslib.Encoding.encProd Front.encMeta Cslib.Encoding.encNat)
+      Front.encRequest) :
+  Front.FromTable (Cslib.Encoding.encList Cslib.Encoding.encBool) fun u =>
+    Front.readRequests u (List.map (fun i => f (u.1, i)) (Front.positions u))
+'Front.readRequests_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.positions_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.read_positions' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.chunkFactor_eq {p m : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p m)
+  (T : Front.WireTables C (Front.layoutAt p)) (r : Front.RowIndex C) (u : Front.Extra p) (w : Front.Words p) :
+  Front.chunkValue h C T r u w = ∑ j, ∏ i, Front.chunkFactor h C T r u j i w
+Front.factorResult_eq {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1)
+  (off : ℕ) (w : List Bool) (r : Front.RowIndex C) (u : Front.Extra p)
+  (j : Front.ChunkTerm (SumsOfProducts.blockCount p)) (i : Fin (SumsOfProducts.blockCount p)) (x : Front.Words p) :
+  Front.factorResult h C r u j i x (Front.readFour (Front.tableInput C off w) (Front.factorQueries h C r u j i x)) =
+    Front.chunkFactor h C (Front.unpack C off w) r u j i x
+'Front.gateTerms_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowTerms_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.outside_misses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prod_pointWeight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sum_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.atomFactor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.atomFactor_ignores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.monomialFactor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowFactor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowFactor_ignores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunkTerm_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.termWidth_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.squareFactor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.squareFactor_ignores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slicedFactor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunkFactor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunkFactor_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunk_presented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunk_tree_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.serial_toNat' depends on axioms: [propext, Quot.sound]
+'Front.rawGate_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rawArg_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rawOut_code' depends on axioms: [propext, Quot.sound]
+'Front.useBit_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowResult_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.factorResult_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rawGate_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rawArg_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rawOut_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowSerial_input' depends on axioms: [propext, Quot.sound]
+'Front.rowSerial_gate' depends on axioms: [propext, Quot.sound]
+'Front.rowSerial_output' depends on axioms: [propext, Quot.sound]
+'Front.rowSerial_bijective' depends on axioms: [propext, Quot.sound]
+'Front.length_boolsOf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.getElem?_boolsOf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.boolsOf_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.bitNumber_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.littleBits_testBit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.bitNumber_testBit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.Batch.process {α β : Type} {a : α ↪ List Bool} {b : β ↪ List Bool} {xs : Front.TableInput → List α}
+  (hx : Front.Batch a xs) {q : Front.Metadata × α → Front.Queries}
+  (hq :
+    Turing.MultiTapeTM.ComputableInPolyTime q (Cslib.Encoding.encProd Front.encMeta a)
+      (Cslib.Encoding.encProd Front.encPairReq Front.encPairReq))
+  {f : Front.Metadata × α × Front.Replies → β}
+  (hf :
+    Turing.MultiTapeTM.ComputableInPolyTime f
+      (Cslib.Encoding.encProd Front.encMeta
+        (Cslib.Encoding.encProd a (Cslib.Encoding.encProd Front.encPairBit Front.encPairBit)))
+      b) :
+  Front.Batch b fun u => List.map (fun x => f (u.1, x, Front.readFour u (q (u.1, x)))) (xs u)
+Front.numberedFour_eq {p : ℕ} (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (h : Front.Fits p)
+  (r : Front.RowIndex C) (u : Front.Extra p) (j : Front.ChunkTerm (SumsOfProducts.blockCount p))
+  (i : Fin (SumsOfProducts.blockCount p)) (x : Front.Words p) :
+  Front.numberedFour p C.code ↑(Front.rowSerial C r) (Front.numberKey j.2.1, Front.numberKey j.2.2) (↑i)
+      (Front.boolsOf ((Front.wordEquiv ⋯).symm (x, u))) (Front.boolsOf j.1) =
+    Front.factorQueries h C r u j i x
+'Front.Batch.withMeta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.process' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.positions_batch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gateCode_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowCode_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedQuery_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedRow_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedFour_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.issue_time :
+  Turing.MultiTapeTM.ComputableInPolyTime Front.issue (Cslib.Encoding.encProd Front.encMeta Front.encSlot)
+    (Cslib.Encoding.encProd Front.encPairReq Front.encPairReq)
+Front.responses_time {xs : Front.TableInput → List Front.FactorSlot} (hx : Front.Batch Front.encSlot xs) :
+  Front.Batch (Cslib.Encoding.encProd Front.encPairBit Front.encPairBit) fun v => List.map (Front.responses v) (xs v)
+Front.factorSlot_correct {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1)
+  (off : ℕ) (w : List Bool) (r : Front.RowIndex C) (u : Front.Extra p)
+  (j : Front.ChunkTerm (SumsOfProducts.blockCount p)) (i : Fin (SumsOfProducts.blockCount p)) (x : Front.Words p) :
+  Front.factorResult h C r u j i x (Front.responses (Front.tableInput C off w) (Front.factorSlot h C r u j i x)) =
+    Front.chunkFactor h C (Front.unpack C off w) r u j i x
+'Front.finiteMap_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.aWire_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.aCoord_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.posTerm_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.negTerm_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gateCode_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowCode_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedQuery_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedRow_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numberedFour_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.issue_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.responses_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.factorSlot_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.evaluateReply_eq {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1)
+  (r : Front.RowIndex C) (off : ℕ) (w : List Bool) (u : Front.Extra p)
+  (j : Front.ChunkTerm (SumsOfProducts.blockCount p)) (i : Fin (SumsOfProducts.blockCount p)) (x : Front.Words p) :
+  ↑(Front.signedInt (Front.evaluateSlot (Front.tableInput C off w) (Front.factorSlot h C r u j i x))) =
+    Front.chunkFactor h C (Front.unpack C off w) r u j i x
+Front.evaluateSlot_time {xs : Front.TableInput → List Front.FactorSlot} (hx : Front.Batch Front.encSlot xs) :
+  Front.Batch Front.encPairBit fun v => List.map (Front.evaluateSlot v) (xs v)
+Front.slot_sum {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ)
+  (w : List Bool) (r : Front.RowIndex C) (u : Front.Extra p) (x : Front.Words p) :
+  Front.chunkValue h C (Front.unpack C off w) r u x =
+    ∑ j, ∏ i, ↑(Front.signedInt (Front.evaluateSlot (Front.tableInput C off w) (Front.factorSlot h C r u j i x)))
+'Front.oneFlag_eq' depends on axioms: [propext]
+'Front.replyBit_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.signedMul_eq' does not depend on any axioms
+'Front.signedBit_eq' does not depend on any axioms
+'Front.gateSign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowSign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowReply_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.evaluateReply_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.flagEq_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.oneFlag_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.replyBit_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.signedMul_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowReply_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.evaluateReply_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.evaluateSlot_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slot_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.schedule_exists (d : ℕ) {I X J : Type} [Fintype I] [Fintype X] [Fintype J] (U : J → Finset X) {a s : ℕ}
+  (hi : Fintype.card I = 2 ^ d) (hj : Fintype.card J = 2 ^ a) (ha : 1 ≤ a) (hu : ∀ (j : J), s ≤ (U j).card)
+  (room : 2 ^ 14 * (2 ^ d) ^ 11 * a ≤ s) : Nonempty (Front.Schedule d I X J U)
+Front.schedule_correct {p : ℕ} (tree : Front.ChunkSchedule p) (h : Front.Fits p)
+  (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ) (w : List Bool) (r : Front.RowIndex C)
+  (u : Front.Extra p) :
+  Front.Schedule.run tree (Front.fromSlots h C off w r u) = Front.chunkValue h C (Front.unpack C off w) r u
+Front.Schedule.entries_eq {I X J : Type} {U : J → Finset X} {d : ℕ} (tree : Front.Schedule d I X J U) (level : ℕ)
+  (within : level ≤ d) : tree.entries level = 5 ^ level * Nat.card (Front.Points I X)
+Front.schedule_inputs {p : ℕ} (tree : Front.ChunkSchedule p) (h : Front.Fits p) :
+  Fintype.card (Front.Extra p) * Front.Schedule.inputs tree ≤ SumsOfProducts.blockCount p ^ 3 * 2 ^ Front.shaved p
+Front.Schedule.restore_requests {d : ℕ} {I X J κ R : Type} {U : J → Finset X} (tree : Front.Schedule d I X J U)
+  [Fintype X] [DecidableEq X] [Fintype J] (request : Front.Factors I X J κ) [CommRing R] (v : κ → R) :
+  (tree.network.restore fun k => Front.ReadProduct.eval v (tree.requests request k)) =
+    tree.run fun j i z => v (request j i z)
+Front.chunkReads_length {p : ℕ} (tree : Front.ChunkSchedule p) (h : Front.Fits p)
+  (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (r : Front.RowIndex C) (u : Front.Extra p)
+  (k : (Front.Schedule.network tree).Key) : (Front.chunkReads tree h C r u k).slots.length ≤ SumsOfProducts.blockCount p
+Front.rowRequests_le {p : ℕ} (tree : Front.ChunkSchedule p) (h : Front.Fits p)
+  (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (r : Front.RowIndex C) :
+  Front.rowRequests tree h C r ≤ SumsOfProducts.blockCount p ^ 4 * 2 ^ Front.shaved p
+Front.rebuildChunk_eq {p : ℕ} (tree : Front.ChunkSchedule p) (h : Front.Fits p)
+  (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (r : Front.RowIndex C) (off : ℕ) (w : List Bool)
+  (u : Front.Extra p) : Front.rebuildChunk tree h C r off w u = Front.chunkValue h C (Front.unpack C off w) r u
+Front.readSum_eq {p : ℕ} (tree : Front.ChunkSchedule p) (h : Front.Fits p)
+  (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ) (w : List Bool) :
+  ∑ t, ∑ u, ∑ x, Front.rebuildChunk tree h C t off w u x =
+    ∑ t, ∑ u, ∑ x, Front.chunkValue h C (Front.unpack C off w) t u x
+'Front.sideSet_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sideSet_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.fixed_views' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sideSet_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.jointSet_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.write_readSubset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafEval_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.mapFactors_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.mapFactors_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.groupedDecode_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.masks_for' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.mask_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sideFactors_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.jointFactors_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leftFactors_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rightFactors_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.jointFactors_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.joinFactors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.assemble_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.side_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.joint_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.combine_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.run_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.supply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.schedule_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.selCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.output_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.paths_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.entries_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.inputs_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunkSchedule_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.schedule_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.schedule_inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafIndex_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafFinish_load' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Network.join_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.network_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.restore_load' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.load_rel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ReadProduct.matches_zero' does not depend on any axioms
+'Front.ReadProduct.matches_keep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ReadProduct.matches_mul' depends on axioms: [propext, Classical.choice]
+'Front.ReadProduct.singleton' depends on axioms: [propext]
+'Front.Schedule.requests_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.restore_requests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunkReads_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowRequests_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rebuildChunk_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.readSum_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.Layout.stream_length {p : ℕ} {tree : Front.CoreSchedule p}
+  {C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1} (e : Front.Layout tree C) (h : Front.Fits p)
+  (off : ℕ) (w : List Bool) :
+  (e.stream h).length ≤
+    (Front.tableVolume (Front.tableInput C off w) + 1) * (Front.tableWidth (Front.tableInput C off w) + 2) ^ 5
+Front.Layout.stream_width {p : ℕ} {tree : Front.CoreSchedule p}
+  {C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1} (e : Front.Layout tree C) (h : Front.Fits p)
+  (off : ℕ) (w : List Bool) (s : Front.FactorSlot) (mem : s ∈ e.stream h) :
+  (Front.encSlot s).length ≤ 32 * (Front.tableWidth (Front.tableInput C off w) + 2)
+Front.Layout.total_eq {p : ℕ} {tree : Front.CoreSchedule p}
+  {C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1} (e : Front.Layout tree C) (h : Front.Fits p)
+  (off : ℕ) (w : List Bool) :
+  e.total h (List.map (Front.evaluateSlot (Front.tableInput C off w)) (e.stream h)) =
+    ∑ r, ∑ u, ∑ x, Front.chunkValue h C (Front.unpack C off w) r u x
+Front.stream_eval_time {xs : Front.TableInput → List Front.FactorSlot}
+  (run : Front.FromTable (Cslib.Encoding.encList Front.encSlot) xs)
+  (shape : ∀ (v : Front.TableInput), Front.IsStream v (xs v)) :
+  Front.Batch Front.encPairBit fun v => List.map (Front.evaluateSlot v) (xs v)
+def Front.ReplyTime : (Front.ReplyInput → Bool) → Prop :=
+fun f =>
+  Front.Fast (fun v => (Front.encMeta v.1).length + v.2.length.size) (fun v => v.2.length + 2 ^ Front.shaved v.1.1.1)
+    (Cslib.Encoding.encProd Front.encMeta (Cslib.Encoding.encList Front.encPairBit)) Cslib.Encoding.encBool f
+def Front.AgreesOnLayouts : (Front.TableInput → List Front.FactorSlot) → (Front.ReplyInput → Bool) → Prop :=
+fun xs f =>
+  ∀ {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ)
+    (w : List Bool),
+    ∃ tree e,
+      xs (Front.tableInput C off w) = e.stream h ∧
+        ∀ (ys : List Front.SignedBit),
+          ys.length = e.count → (f ((Front.tableInput C off w).1, ys) = true ↔ e.total h ys = 0)
+Front.transfer_of_stream {xs : Front.TableInput → List Front.FactorSlot} {f : Front.ReplyInput → Bool}
+  (generate : Front.FromTable (Cslib.Encoding.encList Front.encSlot) xs)
+  (shape : ∀ (v : Front.TableInput), Front.IsStream v (xs v)) (reduce : Front.ReplyTime f)
+  (correct : Front.AgreesOnLayouts xs f) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.rowWidth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.keyWidth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.factorSlot_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.requests_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.chunkReads_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.layout_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Layout.count_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Layout.stream_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Layout.entry_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Layout.stream_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.stream_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.stream_width_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.stream_eval_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ReadProduct.finish_eq' depends on axioms: [propext, Quot.sound]
+'Front.Layout.fetch_stream' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Layout.fromReplies_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Layout.total_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.stream_pipeline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_stream' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.core_power (d : ℕ) : ∀ᶠ (p : ℕ) in Filter.atTop, (2 ^ Front.coreBits p) ^ d ≤ 2 ^ Front.shaved p
+Front.core_volume {p : ℕ} (h : Front.Fits p) :
+  Fintype.card (Front.Extra p × Front.RestWords p) * Fintype.card (Front.CoreWords p) = 2 ^ Front.shaved p
+Front.coreSchedule_exists {p : ℕ} (h : Front.Fits p) : Nonempty (Front.CoreSchedule p)
+Front.core_inputs {p : ℕ} (tree : Front.CoreSchedule p) (h : Front.Fits p) :
+  Fintype.card (Front.Fixing p) * Front.Schedule.inputs tree ≤ SumsOfProducts.blockCount p ^ 3 * 2 ^ Front.shaved p
+Front.core_sum {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ)
+  (w : List Bool) :
+  ∑ t, ∑ v, ∑ x, Front.coreValue h C t v off w x = ∑ t, ∑ a, ∑ x, Front.chunkValue h C (Front.unpack C off w) t a x
+Front.core_preprocess {X : Type} {n len : X → ℕ} {m : X → Front.Metadata} {e : X ↪ List Bool} {A : Type}
+  {a : A ↪ List Bool} {f : Front.Metadata × List ℕ → A} (hm : Front.Fast n len e Front.encMeta m)
+  (width : Front.Narrow n fun x => (Front.encMeta (m x)).length)
+  (vol : Front.Bounded n len fun x => 2 ^ Front.shaved (m x).1.1)
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime f Front.encSetup a) :
+  Front.Fast n len e a fun x => f (Front.coreSetup (m x))
+Front.table_setup {A : Type} {a : A ↪ List Bool} {f : Front.Metadata × List ℕ → A}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime f Front.encSetup a) :
+  Front.FromTable a fun v => f (Front.coreSetup v.1)
+Front.reply_setup {A : Type} {a : A ↪ List Bool} {f : Front.Metadata × List ℕ → A}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime f Front.encSetup a) :
+  Front.FromReplies a fun v => f (Front.coreSetup v.1)
+'Front.core_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.core_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.core_volume' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coreSchedule_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.core_inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coreReads_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coreReads_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rebuildCore_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.core_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coreCount_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coreCount_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coreSetup_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coreSetup_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.core_preprocess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.table_setup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.reply_meta_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.reply_meta_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.reply_setup' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.pattern_entries {p : ℕ} (tree : Front.CoreSchedule p) :
+  (Front.Schedule.network tree).size * SumsOfProducts.blockCount p ≤
+    2 ^ Front.coreBits p * SumsOfProducts.blockCount p ^ 4
+Front.expand_plan {p n : ℕ} {tree : Front.CoreSchedule p}
+  {C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1} (ord : Front.PatternPos tree C ≃ Fin n)
+  (h : Front.Fits p) : Front.expandPlan p (Front.plan ord h) = (Front.orderedLayout ord).stream h
+Front.batch_expand {xs : Front.TableInput → List ℕ} {rs : Front.TableInput → List Front.Recipe}
+  (ix : Front.Batch Cslib.Encoding.encNat xs) (tab : Front.Batch Front.encRecipe rs) :
+  Front.Batch Front.encSlot fun v => List.map (Front.instantiate (Front.freeBits v.1.1.1) (rs v)) (xs v)
+Front.generateSlots_time {f : Front.Preprocessor}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime f Front.encSetup Front.encPlan)
+  (shape : ∀ (m : Front.Metadata), Front.FitsPlan m (Front.compilePlan f m)) :
+  Front.Batch Front.encSlot (Front.generateSlots f)
+def Front.AgreesOnPlans : Front.Preprocessor → (Front.ReplyInput → Bool) → Prop :=
+fun pre f =>
+  ∀ {p : ℕ} (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ),
+    ∃ tree n ord,
+      Front.compilePlan pre ((p, off), C.code) = Front.plan ord h ∧
+        ∀ (ys : List Front.SignedBit),
+          ys.length = (Front.orderedLayout ord).count →
+            (f (((p, off), C.code), ys) = true ↔ (Front.orderedLayout ord).total h ys = 0)
+Front.transfer_of_plan {pre : Front.Preprocessor} {f : Front.ReplyInput → Bool}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime pre Front.encSetup Front.encPlan)
+  (shape : ∀ (m : Front.Metadata), Front.FitsPlan m (Front.compilePlan pre m)) (reduce : Front.ReplyTime f)
+  (correct : Front.AgreesOnPlans pre f) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+Front.rowPlan_eq {p n : ℕ} {tree : Front.CoreSchedule p} (h : Front.Fits p)
+  (keys : (Front.Schedule.network tree).Key ≃ Fin n) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1)
+  (off : ℕ) : Front.rowPlan ((p, off), C.code) (Front.rowTemplate h keys) = Front.plan (Front.rowOrder C keys) h
+Front.prepare_time {builder : Front.TemplateBuilder}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime builder Front.encWidthSetup Front.encTemplate) :
+  Turing.MultiTapeTM.ComputableInPolyTime (Front.prepare builder) Front.encSetup Front.encPlan
+Front.guardPlan_eq {p n : ℕ} {C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1}
+  {tree : Front.CoreSchedule p} (h : Front.Fits p) (off : ℕ) (ord : Front.PatternPos tree C ≃ Fin n) :
+  Front.guardPlan ((p, off), C.code) (Front.plan ord h) = Front.plan ord h
+Front.guarded_generate {pre : Front.Preprocessor}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime pre Front.encSetup Front.encPlan) :
+  Front.Batch Front.encSlot (Front.generateSlots (Front.guarded pre))
+Front.transfer_of_guarded_plan {pre : Front.Preprocessor} {f : Front.ReplyInput → Bool}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime pre Front.encSetup Front.encPlan) (reduce : Front.ReplyTime f)
+  (correct : Front.AgreesOnPlans pre f) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+def Front.TemplateAgreement : Front.TemplateBuilder → (Front.ReplyInput → Bool) → Prop :=
+fun builder f =>
+  ∀ {p : ℕ} (h : Front.Fits p),
+    ∃ tree n keys,
+      builder (p, List.range (2 ^ Front.coreBits p)) = Front.rowTemplate h keys ∧
+        ∀ (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ) (ys : List Front.SignedBit),
+          have e := Front.orderedLayout (Front.rowOrder C keys);
+          ys.length = e.count → (f (((p, off), C.code), ys) = true ↔ e.total h ys = 0)
+Front.transfer_of_template {builder : Front.TemplateBuilder} {f : Front.ReplyInput → Bool}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime builder Front.encWidthSetup Front.encTemplate)
+  (reduce : Front.ReplyTime f) (correct : Front.TemplateAgreement builder f) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.batch_pipeline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.batch_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.localMap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.context' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Batch.pick' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sourceAt_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sourceAt_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sources_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ReadProduct.map_mul' depends on axioms: [propext, Classical.choice]
+'Front.ReadProduct.slots_map' does not depend on any axioms
+'Front.Schedule.requests_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.fill_pattern' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pattern_entries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.freeNumber_testBit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.freeBits_le' depends on axioms: [propext]
+'Front.recipe_lookup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.expand_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.plan_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.recipeEntry_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.FitsPlan.stream' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.FitsPlan.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.plan_stream' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.plan_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.plan_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.freeBits_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.recipe_index_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.fixing_index_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.batch_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.generateSlots_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productOrder_fst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productOrder_snd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ofFn_map_range' depends on axioms: [propext, Quot.sound]
+'Front.takeSource_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.runRecipe_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.run_makeRecipe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.run_recipeEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.recipeEntry_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.recipe_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.stamp_instruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowTemplate_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.replicateRows_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowPlan_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.stamp_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.stampRow_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowCount_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prepare_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.guardPlan_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.guardPlan_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.guardPlan_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.countLimit_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.guardRecipe_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.guarded_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.guarded_generate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_guarded_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.TemplateAgreement.agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_template' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.finish_padded {K : ℕ} {R : Type} [CommRing R] (a : Front.ReadProduct Front.FactorSlot) (hk : 0 < K)
+  (ne : a ≠ Front.ReadProduct.reads []) (len : a.slots.length ≤ K) (f : Fin K → R) :
+  a.finish f = ∏ i, if ↑i < a.slots.length then f i else if ↑i = 0 then 0 else 1
+Front.entry_used {p : ℕ} {tree : Front.CoreSchedule p} {C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1}
+  (h : Front.Fits p) (r : Front.RowIndex C) (u : Front.Fixing p) (k : (Front.Schedule.network tree).Key)
+  (i : Fin (SumsOfProducts.blockCount p)) :
+  0 < (Front.Layout.entry h (r, u, k, i)).2.2.2.length ↔ ↑i < (Front.coreReads tree h C r u k).slots.length
+Front.multiplyCells_value {R : Type} [CommRing R] (d F : ℕ) (ys : List Front.SignedBit) (j : ℕ)
+  (room : ∀ i < 2 ^ d, j + i * F < ys.length) :
+  ↑(Front.signedInt ((Front.multiplyCells d F (Front.indexCells ys)).getD j Front.noCell).2) =
+    ∏ i ∈ Finset.range (2 ^ d), ↑(Front.signedInt (ys.getD (j + i * F) (false, false)))
+Front.passes_preserving_size {A S : Type} (a : A ↪ List Bool) (s : S ↪ List Bool) {X : Type} {n len : X → ℕ}
+  {e : X ↪ List Bool} {xs : X → List A} {params : X → List S} {step : List A → S → List A}
+  (run : Front.Fast n len e (Cslib.Encoding.encList a) xs) (args : Front.Fast n len e (Cslib.Encoding.encList s) params)
+  (wx : Front.Narrow n fun v => Turing.MultiTapeTM.listMax (fun x => (a x).length) (xs v))
+  (ws : Front.Narrow n fun v => Turing.MultiTapeTM.listMax (fun y => (s y).length) (params v))
+  (count : Front.Narrow n fun v => (params v).length)
+  (lg : Front.Narrow n fun v => ((xs v).length + (xs v).length + 1).log2)
+  (impl :
+    Front.Fast (Front.passWidth a s) (Front.passVolume a s) (Cslib.Encoding.encProd (Cslib.Encoding.encList a) s)
+      (Cslib.Encoding.encList a) fun v => step v.1 v.2)
+  (size :
+    ∀ (ts : List S) (ys : List A),
+      ((Cslib.Encoding.encList a) (List.foldl step ys ts)).length ≤ ((Cslib.Encoding.encList a) ys).length)
+  (same : ∀ (ts : List S) (ys : List A), (List.foldl step ys ts).length = ys.length)
+  (width :
+    ∀ (ts : List S) (ys : List A),
+      Turing.MultiTapeTM.listMax (fun x => (a x).length) (List.foldl step ys ts) ≤
+        Turing.MultiTapeTM.listMax (fun x => (a x).length) ys) :
+  Front.Fast n len e (Cslib.Encoding.encList a) fun v => List.foldl step (xs v) (params v)
+Front.batch_products {xs : Front.TableInput → List Front.SignedCell} (hx : Front.Batch Front.encCell xs) :
+  Front.Batch Front.encCell fun v => List.foldl Front.prodStep (xs v) (Front.passStrides v.1)
+Front.prepared_products {pre : Front.Preprocessor}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime pre Front.encSetup Front.encPlan) :
+  Front.Batch Front.encPairBit fun v => Front.productReplies v (Front.generateSlots (Front.guarded pre) v)
+Front.product_value {p n : ℕ} {tree : Front.CoreSchedule p} (keys : (Front.Schedule.network tree).Key ≃ Fin n)
+  (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (r : Front.RowIndex C)
+  (u : Front.Fixing p) (k : (Front.Schedule.network tree).Key) (off : ℕ) (w : List Bool) {R : Type} [CommRing R] :
+  ↑(Front.signedInt
+        ((Front.productReplies (Front.tableInput C off w) ((Front.rowLayout keys C).stream h)).getD
+          (Front.productIndex p n ↑(Front.rowSerial C r) ↑(keys k) ↑((Front.freeNumber p) u)) (false, false))) =
+    Front.ReadProduct.eval (fun s => ↑(Front.signedInt (Front.evaluateSlot (Front.tableInput C off w) s)))
+      (Front.coreReads tree h C r u k)
+def Front.productTotal : {p n : ℕ} →
+  {tree : Front.CoreSchedule p} →
+    (Front.Schedule.network tree).Key ≃ Fin n → ℕ → (M : ℕ) → List Front.SignedBit → ZMod M :=
+fun {p n} {tree} keys rows M ys =>
+  ∑ r,
+    ∑ u,
+      ∑ x,
+        (Front.Schedule.network tree).restore
+          (fun k => ↑(Front.signedInt (ys.getD (Front.productIndex p n ↑r ↑(keys k) ↑u) (false, false)))) x
+Front.productTotal_eq {p n : ℕ} {tree : Front.CoreSchedule p} (keys : (Front.Schedule.network tree).Key ≃ Fin n)
+  (h : Front.Fits p) (C : Cslib.Circuits.Circuit Cslib.Circuits.Boolean.signature p 1) (off : ℕ) (w : List Bool) :
+  Front.productTotal keys (p + C.size + 1) (Front.modulus C (SumsOfProducts.blockCount p))
+      (Front.productReplies (Front.tableInput C off w) ((Front.rowLayout keys C).stream h)) =
+    ∑ r, ∑ u, ∑ x, Front.chunkValue h C (Front.unpack C off w) r u x
+def Front.ProductTime : (Front.ProductInput → Bool) → Prop :=
+fun f => Front.Fast Front.prodWidth Front.prodVolume Front.encProducts Cslib.Encoding.encBool f
+def Front.ProductAgreement : Front.TemplateBuilder → (Front.ProductInput → Bool) → Prop :=
+fun builder f =>
+  ∀ {p : ℕ} (h : Front.Fits p),
+    ∃ tree n keys,
+      builder (p, List.range (2 ^ Front.coreBits p)) = Front.rowTemplate h keys ∧
+        ∀ (rows : ℕ) (ys : List Front.SignedBit),
+          ys.length = rows * n * 2 ^ Front.freeBits p →
+            (f ((p, rows), ys) = true ↔ Front.productTotal keys rows (Front.productModulus p rows) ys = 0)
+Front.product_setup {A : Type} {a : A ↪ List Bool} {f : (ℕ × ℕ) × List ℕ → A}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime f Front.encProductSetup a) :
+  Front.FromProducts a fun v => f (Front.setupProducts v.1)
+Front.transfer_of_products {f : Front.ProductInput → Bool} {builder : Front.TemplateBuilder}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime builder Front.encWidthSetup Front.encTemplate)
+  (reduce : Front.ProductTime f) (correct : Front.ProductAgreement builder f) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.productOrder_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowOrder_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.fetch_replyOffset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowTemplate_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prodStep_fst' depends on axioms: [propext, Quot.sound]
+'Front.prodSteps_fst' depends on axioms: [propext, Quot.sound]
+'Front.prodSteps_length' depends on axioms: [propext, Quot.sound]
+'Front.passStrides_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.passStrides_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.passStrides_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.signed_width' depends on axioms: [propext, Classical.choice]
+'Front.prodSteps_cellMax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prodSteps_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.multiplyCells_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Fast.itemCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Fast.oneRead' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.oneReadPass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.passes_preserving_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prodStep_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.batch_products' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.firstSlot_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slot_number' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productIndex_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pattern_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.finish_padded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.entry_used' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.coreReads_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.maskedValues_length' depends on axioms: [propext]
+'Front.maskedValues_get' depends on axioms: [propext]
+'Front.maskSlot_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.mask_batch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.index_batch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productReplies_length' depends on axioms: [propext, Quot.sound]
+'Front.productCount_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.firstSlot_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productReplies_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prepared_products' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rowLayout_offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.replyOffset_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.replyOffset_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.packed_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.marked_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productReplies_get' depends on axioms: [propext]
+'Front.slot_stride' depends on axioms: [propext]
+'Front.product_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productTotal_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productHeader_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.productModulus_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.product_pipeline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.header_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.products_input_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.header_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.products_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.product_setup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_products' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.sumRegs_window (b n d : ℕ) (xs : List ℕ) (j : ℕ) :
+  ↑((Front.sumRegs b n d xs).getD j Front.emptyReg).2.2 =
+    ∑ i ∈ Finset.range (2 ^ d), if j + i < n then ↑(xs.getD (j + i) 0) else 0
+Front.sumRegs_total (b n d : ℕ) (xs : List ℕ) (room : n ≤ 2 ^ d) :
+  ↑((Front.sumRegs b n d xs).getD 0 Front.emptyReg).2.2 = ∑ i, ↑(xs.getD (↑i) 0)
+Front.sumTest_time {xs : Front.ProductInput → List ℕ} (run : Front.ProductBatch Cslib.Encoding.encNat xs) :
+  Front.ProductTime (Front.sumTest xs)
+def Front.Restores : Front.TemplateBuilder → Front.Reconstruction → Prop :=
+fun builder g =>
+  ∀ {p : ℕ} (h : Front.Fits p),
+    ∃ tree n keys out,
+      builder (p, List.range (2 ^ Front.coreBits p)) = Front.rowTemplate h keys ∧
+        ∀ (rows : ℕ) (ys : List Front.SignedBit),
+          ys.length = rows * n * 2 ^ Front.freeBits p →
+            ∀ (r : Fin rows) (u : Fin (2 ^ Front.freeBits p)) (x : Front.CoreWords p),
+              ↑((g ((p, rows), ys)).getD (Front.productIndex p (2 ^ Front.coreBits p) ↑r ↑(out x) ↑u) 0) =
+                (Front.Schedule.network tree).restore
+                  (fun k => ↑(Front.signedInt (ys.getD (Front.productIndex p n ↑r ↑(keys k) ↑u) (false, false)))) x
+Front.transfer_of_restoration {builder : Front.TemplateBuilder} {g : Front.Reconstruction}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime builder Front.encWidthSetup Front.encTemplate)
+  (run : Front.ProductBatch Cslib.Encoding.encNat g) (correct : Front.Restores builder g) :
+  ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+Front.laneStep_time : Front.FromLane (Cslib.Encoding.encList Cslib.Encoding.encNat) fun v => Front.laneStep v.1 v.2
+Front.laneStep_value (b q : ℕ) (gs : List Front.LaneGate) (xs : List ℕ) (j : Fin gs.length) (u : Fin (2 ^ q)) :
+  ↑((Front.laneStep xs ((b, q, gs.length * 2 ^ q), gs)).getD (↑j * 2 ^ q + ↑u) 0) =
+    Front.ringOp (gs.get j).1 ↑(xs.getD ((gs.get j).2.1 * 2 ^ q + ↑u) 0) ↑(xs.getD ((gs.get j).2.2 * 2 ^ q + ↑u) 0)
+Front.arrange_eval (b q : ℕ) (cs : Front.GateCode) (xs : List ℕ) (u : Fin (2 ^ q)) (i : ℕ) :
+  ↑((List.foldl Front.laneStep xs (List.map (Front.arrange b q) cs)).getD (i * 2 ^ q + ↑u) 0) =
+    List.foldl Front.gateStep (fun j => ↑(xs.getD (j * 2 ^ q + ↑u) 0)) cs i
+def Front.LaneBudget : (Front.ProductInput → Front.LaneCode) → Prop :=
+fun code =>
+  (Front.Narrow Front.prodWidth fun v => List.length (code v)) ∧
+    (Front.Narrow Front.prodWidth fun v => Front.widthMax (code v)) ∧
+      Front.Bounded Front.prodWidth Front.prodVolume fun v => Front.targetMax (code v)
+Front.LaneBudget.execute {code : Front.ProductInput → Front.LaneCode} {xs : Front.ProductInput → List ℕ}
+  (budget : Front.LaneBudget code) (gen : Front.FromProducts Front.encLaneCode code)
+  (init : Front.ProductBatch Cslib.Encoding.encNat xs) :
+  Front.ProductBatch Cslib.Encoding.encNat fun v => List.foldl Front.laneStep (xs v) (code v)
+def Front.GateAgreement : Front.TemplateBuilder → Front.GateBuilder → Prop :=
+fun builder g =>
+  ∀ {p : ℕ} (h : Front.Fits p),
+    ∃ tree n keys out,
+      builder (p, List.range (2 ^ Front.coreBits p)) = Front.rowTemplate h keys ∧
+        ∀ (rows : ℕ) (R : Type) [inst : CommRing R] (z : ℕ → R) (r : Fin rows) (x : Front.CoreWords p),
+          List.foldl Front.gateStep z (g (Front.setupProducts (p, rows))) (↑r * 2 ^ Front.coreBits p + ↑(out x)) =
+            (Front.Schedule.network tree).restore (fun k => z (↑r * n + ↑(keys k))) x
+Front.transfer_of_gates {builder : Front.TemplateBuilder} {g : Front.GateBuilder}
+  (build : Turing.MultiTapeTM.ComputableInPolyTime builder Front.encWidthSetup Front.encTemplate)
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime g Front.encProductSetup Front.encGateCode)
+  (budget : Front.LaneBudget (Front.generateGates g)) (ok : Front.GateAgreement builder g) :
+  ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+def Front.gateLimit : ℕ → ℕ → ℕ → ℕ :=
+fun d p rows => 2 ^ Front.coreBits p * (p + rows + 2) ^ d
+def Front.RowSize : Front.RowBuilder → Prop :=
+fun c =>
+  ∃ d,
+    ∀ (p : ℕ),
+      have cs := c (p, List.range (2 ^ Front.coreBits p));
+      List.length cs ≤ (p + 2) ^ d ∧
+        ∀ l ∈ cs,
+          l.1 ≤ Front.gateLimit d p 0 ∧ l.2.length ≤ Front.gateLimit d p 0 ∧ ∀ a ∈ l.2, a.2.1 < l.1 ∧ a.2.2 < l.1
+inductive Front.Wired : ℕ → Front.RowCode → ℕ → Prop
+number of parameters: 0
+constructors:
+Front.Wired.nil : ∀ (n : ℕ), Front.Wired n [] n
+Front.Wired.cons : ∀ {n m : ℕ} {gs : List Front.LaneGate} {cs : Front.RowCode},
+  (∀ a ∈ gs, a.2.1 < n ∧ a.2.2 < n) → Front.Wired gs.length cs m → Front.Wired n ((n, gs) :: cs) m
+def Front.RowAgreement : Front.TemplateBuilder → Front.RowBuilder → Prop :=
+fun builder c =>
+  ∀ {p : ℕ} (h : Front.Fits p),
+    ∃ tree n keys out,
+      have input := (p, List.range (2 ^ Front.coreBits p));
+      builder input = Front.rowTemplate h keys ∧
+        Front.Wired n (c input) (2 ^ Front.coreBits p) ∧
+          ∀ (R : Type) [inst : CommRing R] (z : ℕ → R) (x : Front.CoreWords p),
+            List.foldl Front.gateStep z (List.map Prod.snd (c input)) ↑(out x) =
+              (Front.Schedule.network tree).restore (fun k => z ↑(keys k)) x
+Front.transfer_of_rows {builder : Front.TemplateBuilder} {c : Front.RowBuilder}
+  (build : Turing.MultiTapeTM.ComputableInPolyTime builder Front.encWidthSetup Front.encTemplate)
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime c Front.encWidthSetup Front.encRowCode) (size : Front.RowSize c)
+  (ok : Front.RowAgreement builder c) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.residueWord_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.residueWord_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.residueOp_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.residueWord_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.residueOp_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.updateWord_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.updateWord_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.updateWord_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumRegs_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumSteps_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumSteps_cellMax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumSteps_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.makeRegisters_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumBits_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumCount_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumStrides_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumCount_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumCount_le' depends on axioms: [propext]
+'Front.prodWidth_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Bounded.prod_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Bounded.prod_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.product_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ProductBatch.withHeader' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ProductBatch.pick' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.ProductBatch.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumStep_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.init_sum_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sum_passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumRegs_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumRegs_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.zeroReg_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumTest_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sumTest_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.outputCount_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.outputOrder_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.output_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Restores.agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_restoration' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.laneStep_length' depends on axioms: [propext]
+'Front.laneStep_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_header' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_header_narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_gates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_indices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.LaneBatch.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_shift_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_left_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_right_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_op_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_index_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.laneStep_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.LaneBatch.withHeader' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.LaneBatch.pick' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.laneStep_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.signedWord_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.startWords_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.startWords_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_state_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_args' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.arrange_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.LaneBudget.execute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.lane_free_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.prepareGates_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.GateAgreement.restores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_gates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gateDepth_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gateCells_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gateWord_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.gateCells_ge' depends on axioms: [propext]
+'Front.GateSize.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.repeatCode_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.repeatLayer_length' depends on axioms: [propext]
+'Front.RowSize.repeatCode_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.repeatLayer_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Wired.repeat_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.RowAgreement.gates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Front.RowWidth : ℕ → Front.RowCode → Prop :=
+fun w cs => ∀ l ∈ cs, l.1 ≤ w ∧ l.2.length ≤ w ∧ ∀ a ∈ l.2, a.2.1 < l.1 ∧ a.2.2 < l.1
+def Front.Network.Implements : {I X J : Type} →
+  (N : Front.Network I X J) → Front.RowCode → {n m : ℕ} → N.Key ≃ Fin n → Front.Points I X ≃ Fin m → Prop :=
+fun {I X J} N cs {n m} keys out =>
+  Front.Wired n cs m ∧
+    ∀ (R : Type) [inst : CommRing R] (z : ℕ → R) (x : Front.Points I X),
+      Front.evalRow cs z ↑(out x) = N.restore (fun a => z ↑(keys a)) x
+Front.GroupOrder.readAt_window {A B R : Type} [CommRing R] (q : Front.GroupOrder A B) (ok : q.Valid) (v : A → R) (t : ℕ)
+  (b : B) (i : ℕ) :
+  q.readAt (List.foldl (fun y j a => Front.evalIndexed y (q.addAt j a)) v (List.range t)) b i =
+    ∑ k ∈ Finset.range (2 ^ t), q.readAt v b (i + k)
+Front.GroupOrder.code_eval {A B R : Type} [CommRing R] (q : Front.GroupOrder A B) {n m : ℕ} (e : A ≃ Fin n)
+  (f : B ≃ Fin m) (d : A) (t : ℕ) (ok : q.Valid) (size : q.small t) (z : ℕ → R) (b : B) :
+  Front.evalRow (q.code e f d t) z ↑(f b) = (List.map (fun a => z ↑(e a)) (q.group b)).sum
+Front.leafRows_eval {J X I R : Type} [Fintype X] [DecidableEq X] [DecidableEq J] [Fintype J] [CommRing R]
+  (U : J → Finset X) {n m : ℕ} (e : Front.LeafIndex U ≃ Fin n) (f : Finset X ≃ Fin m) (keys : List (Front.LeafIndex U))
+  (d : Front.LeafIndex U) (xs : List X) (t : ℕ) (nd : keys.Nodup) (cover : ∀ (a : Front.LeafIndex U), a ∈ keys)
+  (len : keys.length ≤ 2 ^ t) (z : ℕ → R) (i : I) (x : Front.Points I X) :
+  Front.evalRow (Front.leafRows U e f keys d xs t) z ↑(f (Front.readSubset i x)) =
+    Front.leafFinish i xs U (fun a => z ↑(e a)) x
+Front.leafProgram_time : Turing.MultiTapeTM.ComputableInPolyTime Front.leafProgram Front.encLeafInput Front.encRowCode
+Front.leafProgram_eval {J X R I : Type} [Fintype X] [DecidableEq X] (U : J → Finset X) {n m : ℕ}
+  (e : Front.LeafIndex U ≃ Fin n) (f : Finset X ≃ Fin m) (coord : X → ℕ) (xs : List X) (term : J → ℕ) (t : ℕ)
+  [DecidableEq J] [Fintype J] [CommRing R] (hc : Function.Injective coord) (cover : ∀ (x : X), x ∈ xs)
+  (hj : Function.Injective term) (hn : 0 < n) (len : n ≤ 2 ^ t) (z : ℕ → R) (i : I) (x : Front.Points I X) :
+  Front.evalRow (Front.leafProgram (Front.leafInput U e f coord xs term t)) z ↑(f (Front.readSubset i x)) =
+    Front.leafFinish i xs U (fun a => z ↑(e a)) x
+def Front.leafData : {X J : Type} →
+  [DecidableEq X] → (J → Finset X) → {l k : ℕ} → X ≃ Fin l → List X → J ≃ Fin k → ℕ → Front.LeafData :=
+fun {X J} [DecidableEq X] U {l k} c xs j N =>
+  have coord := fun i => ↑(c i);
+  (List.map coord xs, Front.omList U coord xs (fun a => ↑(j a)) j, List.range N)
+Front.tabulateLeaf_time :
+  Turing.MultiTapeTM.ComputableInPolyTime Front.tabulateLeaf Front.encLeafData Front.encLeafInput
+Front.leafData_order {X J : Type} [Fintype X] [DecidableEq X] (U : J → Finset X) {l k : ℕ} (c : X ≃ Fin l) (xs : List X)
+  (j : J ≃ Fin k) (N : ℕ) (len : xs.length = l) (cover : ∀ (i : X), i ∈ xs) (big : 2 ^ l ≤ N) :
+  ∃ n e f,
+    Front.tabulateLeaf (Front.leafData U c xs j N) = Front.leafInput U e f (fun i => ↑(c i)) xs (fun a => ↑(j a)) l
+Front.buildLeaf_time : Turing.MultiTapeTM.ComputableInPolyTime Front.buildLeaf Front.encLeafData Front.encRowCode
+Front.buildLeaf_spec {X I J : Type} [Fintype X] [DecidableEq X] [Fintype J] (U : J → Finset X) {l k : ℕ} (c : X ≃ Fin l)
+  (xs : List X) (j : J ≃ Fin k) (N : ℕ) (len : xs.length = l) (cover : ∀ (i : X), i ∈ xs) (big : 2 ^ l ≤ N) (a : ℕ)
+  (terms : Nat.card J = 2 ^ a) (room : ∀ (r : J), a ≤ (U r).card) (i : I) (unique : ∀ (r : I), r = i) :
+  have data := Front.leafData U c xs j N;
+  have cs := Front.buildLeaf data;
+  ∃ n e out,
+    0 < n ∧
+      n ≤ 2 ^ l ∧
+        (Front.tabulateLeaf data).1.1 = Front.serial e (Front.labelTerm U (fun x => ↑(c x)) xs fun r => ↑(j r)) ∧
+          (∀ (x : Front.Points I X),
+              (Front.tabulateLeaf data).1.2[↑(out x)]? =
+                some (Front.labelSet (fun y => ↑(c y)) xs (Front.readSubset i x))) ∧
+            List.length cs = 3 * l + 1 ∧ Front.RowWidth (2 ^ l) cs ∧ (Front.Network.base i xs U).Implements cs e out
+def Front.CompilerSpec : Front.RowCompiler → Prop :=
+fun compile =>
+  ∃ d,
+    ∀ {p : ℕ} (h : Front.Fits p),
+      have pair := compile (p, List.range (2 ^ Front.coreBits p));
+      List.length pair.2 ≤ (p + 2) ^ d ∧
+        Front.RowWidth (2 ^ Front.coreBits p * (p + 2) ^ d) pair.2 ∧
+          ∃ tree n keys out,
+            pair.1 = Front.rowTemplate h keys ∧ (Front.Schedule.network tree).Implements pair.2 keys out
+Front.transfer_of_compiler {compile : Front.RowCompiler}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime compile Front.encWidthSetup Front.encCompilation)
+  (ok : Front.CompilerSpec compile) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.indexLayer_length' depends on axioms: [propext, Quot.sound]
+'Front.indexLayer_valid' depends on axioms: [propext, Quot.sound]
+'Front.Wired.prepend' depends on axioms: [propext, Quot.sound]
+'Front.Wired.append' does not depend on any axioms
+'Front.evalRow_append' depends on axioms: [propext, Quot.sound]
+'Front.indexLayer_eval' depends on axioms: [propext, Quot.sound]
+'Front.indexCode_length' depends on axioms: [propext, Quot.sound]
+'Front.indexCode_width' depends on axioms: [propext, Quot.sound]
+'Front.indexCode_wired' depends on axioms: [propext, Quot.sound]
+'Front.indexCode_eval' depends on axioms: [propext, Quot.sound]
+'Front.GroupOrder.readAt_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.GroupOrder.code_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.RowWidth.append' depends on axioms: [propext]
+'Front.indexCode_bound' depends on axioms: [propext, Quot.sound]
+'Front.GroupOrder.code_wired' depends on axioms: [propext, Quot.sound]
+'Front.GroupOrder.code_length' depends on axioms: [propext, Quot.sound]
+'Front.GroupOrder.code_width' depends on axioms: [propext, Quot.sound]
+'Front.leafRows_wired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafRows_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafRows_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.visibleGate_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.subsetGate_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.idxOf_position' depends on axioms: [propext]
+'Front.bySubset_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.bySubset_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.bySubset_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafRows_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numbered_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.listed_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.removeLabel_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.subTerm_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.addSubset_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.memberTerms_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.inj_idxOf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.groupByKey_addAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.groupByKey_first' depends on axioms: [propext]
+'Front.mem_labelSet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.labelSet_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.addSubset_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.labelTerm_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.subTerm_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.serial_length' depends on axioms: [propext, Quot.sound]
+'Front.serial_keys' depends on axioms: [propext, Quot.sound]
+'Front.serial_onto' depends on axioms: [propext, Quot.sound]
+'Front.serial_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.serial_idx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.numbered_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.listed_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.addAt_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.first_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.listTotals_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.singletonRow_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.appendRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.listTotals_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafProgram_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafProgram_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafProgram_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Network.base_implements' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.subsetTable_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.visiblePair_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.termTable_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.tabulateLeaf_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.serial_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafOutputEquiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.termList_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.termList_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.subsetTable_serial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafData_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.leafData_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.buildLeaf_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.buildLeaf_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.validWidth_iff' depends on axioms: [propext]
+'Front.validWidth_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.onValid_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_compiler' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Front.rankDepth : ℕ → ℕ :=
+fun l => (l + 1) ^ 2 * (2 * l + 3) + 2
+Front.rankCharge_sum {X R : Type} [DecidableEq X] [CommRing R] (xs : List X) (A B : Finset X → R) (m : ℕ) (T : Finset X)
+  (h : T.card ≤ m) : (List.map (Front.rankCharge xs A B T) (Front.rankPairs m)).sum = Front.downRank xs A B T.card T
+Front.rankSequence_value {X R : Type} [DecidableEq X] [CommRing R] (xs : List X) (v : Front.RankFile X R) (s : Finset X)
+  (h : s.card ≤ xs.length) (zero : Front.bank v 5 s = 0) :
+  have w := List.foldl (fun y g a => Front.evalIndexed y (g a)) v (Front.rankSequence xs);
+  Front.bank w 5 s - Front.bank w 2 s = Front.downRank xs (Front.bank v 0) (Front.bank v 1) s.card s - Front.bank v 2 s
+Front.rankRows_eval {X R : Type} [DecidableEq X] [CommRing R] {m : ℕ} (f : Finset X ≃ Fin m) (xs : List X) (z : ℕ → R)
+  (s : Finset X) (bound : s.card ≤ xs.length) :
+  Front.evalRow (Front.rankRows f xs) z ↑(f s) =
+    Front.downRank xs (Front.rankRead f z 0) (Front.rankRead f z 1) s.card s - Front.rankRead f z 2 s
+Front.buildRanks_time : Turing.MultiTapeTM.ComputableInPolyTime Front.buildRanks Front.encRankInput Front.encRowCode
+Front.buildRanks_spec {X : Type} [DecidableEq X] {l : ℕ} (c : X ≃ Fin l) (xs : List X) (N : ℕ) (len : xs.length = l)
+  (nd : xs.Nodup) (cover : ∀ (i : X), i ∈ xs) (big : 2 ^ l ≤ N) :
+  have data := Front.rankInput c xs N;
+  have cs := Front.buildRanks data;
+  ∃ f,
+    Front.subsetTable data.1 data.2 = Front.serial f (Front.labelSet (fun i => ↑(c i)) xs) ∧
+      List.length cs ≤ Front.rankDepth l ∧
+        Front.RowWidth (6 * 2 ^ l) cs ∧
+          Front.Wired (6 * 2 ^ l) cs (2 ^ l) ∧
+            ∀ (R : Type) [inst : CommRing R] (z : ℕ → R) (s : Finset X),
+              Front.evalRow cs z ↑(f s) =
+                Front.downRank xs (Front.rankRead f z 0) (Front.rankRead f z 1) s.card s - Front.rankRead f z 2 s
+Front.packRanks_time : Turing.MultiTapeTM.ComputableInPolyTime Front.packRanks Front.encRankData Front.encRowCode
+Front.packRanks_spec {X : Type} [DecidableEq X] {l t : ℕ} (c : X ≃ Fin l) (xs : List X) (N : ℕ) (S : Finset (Finset X))
+  (p : ↥S ≃ Fin t) (len : xs.length = l) (nd : xs.Nodup) (cover : ∀ (i : X), i ∈ xs) (big : 2 ^ l ≤ N)
+  (small : t ≤ 2 ^ l) :
+  have z := Front.rankData c xs N S p;
+  have cs := Front.packRanks z;
+  have m := 2 ^ l;
+  ∃ f,
+    Front.subsetTable z.1.1 z.1.2 = Front.serial f (Front.labelSet (fun i => ↑(c i)) xs) ∧
+      List.length cs ≤ Front.rankDepth l + 2 ∧
+        Front.RowWidth (6 * m) cs ∧
+          Front.Wired (m + m + t) cs t ∧
+            ∀ (R : Type) [inst : CommRing R] (v : ℕ → R) (s : ↥S),
+              Front.evalRow cs v ↑(p s) =
+                Front.downRank xs (fun a => Front.tripleRead S f p v (Sum.inl (Sum.inl a)))
+                    (fun a => Front.tripleRead S f p v (Sum.inl (Sum.inr a))) (↑s).card ↑s -
+                  Front.tripleRead S f p v (Sum.inr s)
+Front.Wired.repeated_eval {n m : ℕ} {cs : Front.RowCode} (w : Front.Wired n cs m) {R : Type} [CommRing R] {rows : ℕ}
+  (r : Fin rows) (z : ℕ → R) (i : Fin m) :
+  Front.evalRow (Front.repeatRows rows cs) z (↑r * m + ↑i) = Front.evalRow cs (fun j => z (↑r * n + j)) ↑i
+def Front.Routing.mergeTables : {I X J R : Type} →
+  {d a l rows m t : ℕ} →
+    (r : Front.Routing I X J d a l) →
+      Front.GroupIndex d a × Front.Routing.ChildPoints d l ≃ Fin rows →
+        ↥r.sels ≃ Fin t → Finset (Front.Slots a) ≃ Fin m → [CommRing R] → (ℕ → R) → Front.Points I X → R :=
+fun {I X J R} {d a l rows m t} r e p f [CommRing R] v =>
+  r.combine (fun b s z => r.combineRead e p f v b z (Sum.inl (Sum.inl s)))
+    (fun b s z => r.combineRead e p f v b z (Sum.inl (Sum.inr s))) fun b s z => r.combineRead e p f v b z (Sum.inr s)
+def Front.Routing.combineRead : {I X J R : Type} →
+  {d a l rows m t : ℕ} →
+    (r : Front.Routing I X J d a l) →
+      Front.GroupIndex d a × Front.Routing.ChildPoints d l ≃ Fin rows →
+        ↥r.sels ≃ Fin t →
+          Finset (Front.Slots a) ≃ Fin m →
+            (ℕ → R) → Front.GroupIndex d a → Front.Routing.ChildPoints d l → Front.RankSource r.sels → R :=
+fun {I X J R} {d a l rows m t} r e p f v b z k => v ↑((Front.blockOrder e (Front.tripleOrder f p)) ((b, z), k))
+Front.combineRows_time :
+  Turing.MultiTapeTM.ComputableInPolyTime Front.combineRows
+    (Cslib.Encoding.encProd Turing.MultiTapeTM.encUnary Front.encRankData) Front.encRowCode
+Front.Routing.combine_spec {I X J : Type} {d a l rows t : ℕ} (r : Front.Routing I X J d a l)
+  (e : Front.GroupIndex d a × Front.Routing.ChildPoints d l ≃ Fin rows) (p : ↥r.sels ≃ Fin t)
+  (c : Front.Slots a ≃ Fin (Front.prefixWidth a + 1)) (N : ℕ) (big : 2 ^ (Front.prefixWidth a + 1) ≤ N) :
+  have data := Front.rankData c r.order N r.sels p;
+  have cs := Front.combineRows (rows, data);
+  have size := Nat.card (Front.Points I X);
+  ∃ f,
+    Front.subsetTable data.1.1 data.1.2 = Front.serial f (Front.labelSet (fun i => ↑(c i)) r.order) ∧
+      List.length cs ≤ Front.rankDepth (Front.prefixWidth a + 1) + 2 ∧
+        Front.RowWidth (12 * size) cs ∧
+          Front.Wired (5 * size) cs size ∧
+            ∀ (R : Type) [inst : CommRing R] (v : ℕ → R) (x : Front.Points I X),
+              Front.evalRow cs v ↑((r.combineOrder e p) x) = r.mergeTables e p f v x
+Front.transfer_of_compiler {compile : Front.RowCompiler}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime compile Front.encWidthSetup Front.encCompilation)
+  (ok : Front.CompilerSpec compile) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.rankPart_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankCharge_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairGates_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sweepFile_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sweepFile_keep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sweepFile_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sweepFile_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairProduct_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairProduct_keep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.applyPair_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.applyPair_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.applyPair_keep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.allPairs_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.allPairs_keep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankSequence_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankSequence_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankRows_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.bankOrder_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankKeys_serial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankKeys_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankPairs_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slotLabel_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.labelSet_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.init_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.accumulate_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sweep_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.multiply_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankPairs_length' depends on axioms: [propext, Quot.sound]
+'Front.rankSequence_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankRows_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankRows_wired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankRows_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankInit_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankAccumulate_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankMultiply_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.resetRank_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.finishRank_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sweepKey_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairProgram_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankProgram_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairProgram_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.rankProgram_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.buildRanks_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.buildRanks_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.repeatLayer_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.repeatRows_length' depends on axioms: [propext]
+'Front.repeatRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Wired.repeated' depends on axioms: [propext, Quot.sound]
+'Front.RowWidth.repeated' depends on axioms: [propext, Quot.sound]
+'Front.Wired.repeated_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.slot_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.order_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.rank_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.rank_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.tripleOrder_left' depends on axioms: [propext, Quot.sound]
+'Front.tripleOrder_right' depends on axioms: [propext, Quot.sound]
+'Front.tripleOrder_last' depends on axioms: [propext, Quot.sound]
+'Front.rowInputs_serial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.sourceLabel_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.fillGate_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.packRanks_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.packRanks_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.packed_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.packed_wired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.packed_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.packRanks_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.blockOrder_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.combineOrder_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.combine_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.combine_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.combineRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.combine_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.combine_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+Front.Wired.beside_eval {n m k t : ℕ} {xs ys : Front.RowCode} (h : Front.Wired n xs m) (g : Front.Wired k ys t)
+  {R : Type} [CommRing R] (v x y : ℕ → R) (hx : ∀ i < n, v i = x i) (hy : ∀ i < k, v (n + i) = y i) :
+  have z := Front.evalRow (Front.beside m k xs ys) v;
+  (∀ i < m, z i = Front.evalRow xs x i) ∧ ∀ i < t, z (m + i) = Front.evalRow ys y i
+Front.shuffleRows_acts {P X : Type} {m t k : ℕ} (S : Finset (Finset X)) (f : Finset X ≃ Fin m) (p : ↥S ≃ Fin t)
+  (x y z : P ≃ Fin k) (u : Finset X → Front.SubsetLabel) (v : P → Front.SubsetLabel) (hu : Function.Injective u)
+  (hv : Function.Injective v) :
+  Front.Acts (Front.shuffleRows (Front.tableData S f p x y z u v)) (Front.tableOrder f p x y z)
+    (Front.blockOrder x (Front.tripleOrder f p)) fun {R} [CommRing R] => Front.readOp Front.readBranch
+Front.joinRows_time : Turing.MultiTapeTM.ComputableInPolyTime Front.joinRows Front.encJoinData Front.encRowCode
+Front.groupRows_spec {P X A B C : Type} [DecidableEq X] {k t len n b d h : ℕ} (x y z : P ≃ Fin k)
+  (v : P → Front.SubsetLabel) (S : Finset (Finset X)) (p : ↥S ≃ Fin t) (coord : X ≃ Fin len) (xs : List X) (N : ℕ)
+  (hv : Function.Injective v) (size : xs.length = len) (nd : xs.Nodup) (cover : ∀ (i : X), i ∈ xs) (big : 2 ^ len ≤ N)
+  (ratio : 2 ^ len = 2 * t) {cs ds zs : Front.RowCode} {i : A ≃ Fin n} {j : B ≃ Fin b} {a : C ≃ Fin d}
+  {l : Front.Operation A P} {r : Front.Operation B P} {q : Front.Operation C P}
+  (hl : Front.Acts cs i x fun {R} [CommRing R] => l) (hr : Front.Acts ds j y fun {R} [CommRing R] => r)
+  (hd : Front.Acts zs a z fun {R} [CommRing R] => q) (wl : Front.FitsRows n k (h * k) cs)
+  (wr : Front.FitsRows b k (h * k) ds) (wd : Front.FitsRows d k (h * k) zs) :
+  have data := Front.rankData coord xs N S p;
+  have run := Front.groupRows data (Front.siblings x y z v n b d cs ds zs);
+  have m := 2 ^ len;
+  ∃ f,
+    Front.subsetTable data.1.1 data.1.2 = Front.serial f (Front.labelSet (fun i => ↑(coord i)) xs) ∧
+      List.length run ≤ List.length cs + List.length ds + List.length zs + (Front.rankDepth len + 3) ∧
+        Front.FitsRows (m * n + m * b + t * d) (k * t) (max (5 * h) 12 * (k * t)) run ∧
+          Front.Acts run (Front.childOrder f p i j a) (Front.blockOrder x p) fun {R} [CommRing R] =>
+            Front.groupOp S xs (fun {R} [CommRing R] => l) (fun {R} [CommRing R] => r) fun {R} [CommRing R] => q
+Front.Network.join_spec {I X J : Type} {d a l k g t n n' n'' D : ℕ} (r : Front.Routing I X J d a l)
+  (L R : Front.Network (Fin (2 ^ d)) (Front.Suffix l) (J × ↥r.sels))
+  (Q : Front.Network (Fin (2 ^ d)) (Front.Suffix l) (J × ↥r.sels × ↥r.sels)) (b : Front.GroupIndex d a ≃ Fin g)
+  (p : ↥r.sels ≃ Fin t) (coord : Front.Slots a ≃ Fin (Front.prefixWidth a + 1)) (N : ℕ)
+  (x y z : Front.Routing.ChildPoints d l ≃ Fin k) (v : Front.Routing.ChildPoints d l → Front.SubsetLabel)
+  (i : L.Key ≃ Fin n) (j : R.Key ≃ Fin n') (o : Q.Key ≃ Fin n'') {cs ds zs : Front.RowCode} (hv : Function.Injective v)
+  (big : 2 ^ (Front.prefixWidth a + 1) ≤ N) (small : Nat.card (Front.Points I X) ≤ 2 ^ D)
+  (hl : L.BoundedRows D d cs i x) (hr : R.BoundedRows D d ds j y) (hd : Q.BoundedRows D d zs o z) :
+  have data := Front.rankData coord r.order N r.sels p;
+  have run := Front.joinRows ((g, data), Front.siblings x y z v n n' n'' cs ds zs);
+  ∃ f,
+    Front.subsetTable data.1.1 data.1.2 = Front.serial f (Front.labelSet (fun i => ↑(coord i)) r.order) ∧
+      (Front.Network.join r L R Q).BoundedRows D (d + 1) run (Front.blockOrder b (Front.childOrder f p i j o))
+        (r.parentOrder b x p)
+def Front.widthFactor : ℕ → ℕ :=
+fun d => 12 * 5 ^ d
+def Front.depthLimit : ℕ → ℕ → ℕ :=
+fun D d => 4 ^ d * (Front.rankDepth (D + 1) + 3 + (3 * D + 1))
+def Front.Network.BoundedRows : {I X J : Type} →
+  (N : Front.Network I X J) → ℕ → ℕ → Front.RowCode → {n k : ℕ} → N.Key ≃ Fin n → Front.Points I X ≃ Fin k → Prop :=
+fun {I X J} N D d cs {n k} i x =>
+  List.length cs ≤ Front.depthLimit D d ∧ Front.FitsRows n k (Front.widthFactor d * k) cs ∧ N.Implements cs i x
+def Front.Network.HasRows : {I X J : Type} → Front.Network I X J → ℕ → ℕ → Prop :=
+fun {I X J} N D d => ∃ cs n i x, N.BoundedRows D d cs i x
+Front.Schedule.hasRows {I X J : Type} {d D : ℕ} {U : J → Finset X} (tree : Front.Schedule d I X J U) [fx : Fintype X]
+  [dx : DecidableEq X] [fj : Fintype J] (small : Nat.card (Front.Points I X) ≤ 2 ^ D) : tree.network.HasRows D d
+Front.core_rows_poly :
+  ∃ C,
+    ∀ {p : ℕ},
+      Front.Fits p →
+        Front.widthFactor (Nat.log 2 p / 64) ≤ (p + 2) ^ C ∧
+          Front.depthLimit (Front.coreBits p) (Nat.log 2 p / 64) ≤ (p + 2) ^ C
+def Front.CompilesAt : {p : ℕ} → Front.Fits p → List Front.Instruction × Front.RowCode → Prop :=
+fun {p} h pair =>
+  ∃ tree n keys out,
+    pair.1 = Front.rowTemplate h keys ∧
+      (Front.Schedule.network tree).BoundedRows (Front.coreBits p) (Nat.log 2 p / 64) pair.2 keys out
+def Front.Compiles : Front.RowCompiler → Prop :=
+fun compile => ∀ {p : ℕ} (h : Front.Fits p), Front.CompilesAt h (compile (p, List.range (2 ^ Front.coreBits p)))
+Front.compilesAt_exists {p : ℕ} (h : Front.Fits p) : ∃ pair, Front.CompilesAt h pair
+Front.compilerSpec_exists : ∃ compile, Front.CompilerSpec compile
+Front.transfer_of_compiles {compile : Front.RowCompiler}
+  (poly : Turing.MultiTapeTM.ComputableInPolyTime compile Front.encWidthSetup Front.encCompilation)
+  (ok : Front.Compiles compile) : ∃ L ∈ Delay.NSUBEXP, L ∉ Complexity.NC 1
+'Front.serialSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.frameLayer_length' depends on axioms: [propext]
+'Front.frameRows_length' depends on axioms: [propext]
+'Front.Wired.frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.RowWidth.frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.RowWidth.mono' does not depend on any axioms
+'Front.frameStep_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.frameStep_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.frameStep_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Wired.frame_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.frameRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.beside_length' depends on axioms: [propext]
+'Front.Wired.beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.RowWidth.beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Wired.beside_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.beside_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.serial_joined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.serial_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Acts.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Acts.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Acts.thenRun' depends on axioms: [propext, Quot.sound]
+'Front.copy_acts' depends on axioms: [propext, Quot.sound]
+'Front.branch_acts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.branchRows_length' depends on axioms: [propext]
+'Front.branchRows_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.shuffle_width' depends on axioms: [propext, Quot.sound]
+'Front.branchRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.fromRows_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.toRows_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.readBranch_surjective' does not depend on any axioms
+'Front.label_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.branchLabel_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.shuffleRows_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.shuffleRows_acts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.pairs_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.shuffleRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.siblingRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.groupRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.joinRows_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.siblingRows_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.localRows_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.localRows_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.groupWidth_bound' depends on axioms: [propext]
+'Front.rankDepth_mono' depends on axioms: [propext]
+'Front.FitsRows.mono' does not depend on any axioms
+'Front.FitsRows.repeated' depends on axioms: [propext, Quot.sound]
+'Front.groupRows_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.localRows_acts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.groupRows_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.parentOrder_assemble' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Network.join_acts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.widthFactor_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.depthLimit_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.tree_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.child_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Routing.prefix_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Network.base_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.core_rows_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Network.join_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Network.join_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Schedule.hasRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.compilesAt_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.Compiles.spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.compilerSpec_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Front.transfer_of_compiles' depends on axioms: [propext, Classical.choice, Quot.sound]
